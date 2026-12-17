@@ -60,7 +60,7 @@ bash scripts/sync-skills.sh
 
 ## Versioning
 
-Current version: **3.0.0**, recorded in `.template.config/template.json` (`"version"`). Changes per version are in `CHANGELOG.md`.
+Current version: **3.0.1**, recorded in `.template.config/template.json` (`"version"`). Changes per version are in `CHANGELOG.md`.
 
 `dotnet new` does not read this field and does not print a version for path-installed templates, so it exists for the humans and agents tracking drift. Bump it before generating anything new, using semver over the template's public surface (the layer projects, `AGENTS.md` conventions, and the base building blocks):
 

@@ -28,5 +28,6 @@ blob-report/
 .local/
 Library/
 .claude/settings.local.json
+.op/
 *.swp
 .env

@@ -230,6 +230,14 @@ check_no_template_machinery() {
     printf '%s\n' "$matches"
     found=1
   fi
+  # Local machine folders in the template directory (tool configs, caches) must never reach a generated solution.
+  matches="$(find . \( -name .op -o -name .nuget -o -name .local -o -name Library -o -name .claude -o -name .idea \
+    -o -name .vs \) -not -path '*/node_modules/*' 2>/dev/null)"
+  if [ -n "$matches" ]; then
+    echo "Local machine folders left in the output:"
+    printf '%s\n' "$matches"
+    found=1
+  fi
   [ "$found" -eq 0 ] && echo "No template machinery found in $dir"
   return "$found"
 }

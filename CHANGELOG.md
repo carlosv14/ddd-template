@@ -2,6 +2,12 @@
 
 Changes to the `ddd-sln` template, newest first. Versions follow the rules in `TEMPLATE_README.md` (Versioning).
 
+## 3.0.1
+
+### Fixed
+
+- A local `.op/` folder (1Password CLI plugin configuration, with account and vault ids) in the template folder was copied into generated solutions. It is now excluded from the template, ignored by the template's and generated solutions' `.gitignore`, and `eng/verify-template.sh` fails if any local machine folder (`.op`, `.nuget`, `.local`, `Library`, `.claude`, `.idea`, `.vs`) reaches the output.
+
 ## 3.0.0
 
 ### Breaking

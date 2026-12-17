@@ -59,6 +59,7 @@ public sealed class SpaFallbackTests : IAsyncDisposable
         Assert.True(response.Headers.CacheControl?.NoCache);
     }
 
+#if (IsPwa)
     [Fact]
     public async Task PwaManifestIsServedWithNoCacheHeader()
     {
@@ -72,6 +73,7 @@ public sealed class SpaFallbackTests : IAsyncDisposable
         Assert.Equal(ManifestJson, body);
         Assert.True(response.Headers.CacheControl?.NoCache);
     }
+#endif
 
     [Fact]
     public async Task HashedAssetIsServedWithImmutableCacheHeader()

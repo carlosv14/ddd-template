@@ -27,8 +27,8 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 - `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints).
 <!--#endif-->
 <!--#if (IsReactHost)-->
-- `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints) that also serves the built React PWA from `wwwroot`.
-- `src/DddTemplate.Web`: React PWA client (Vite, React, TypeScript, Tailwind CSS, shadcn/ui) that reaches data only through the `/api` endpoints. It is not a .NET project and is not in the solution file.
+- `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints) that also serves the built React app from `wwwroot`.
+- `src/DddTemplate.Web`: React client (Vite, React, TypeScript, Tailwind CSS, shadcn/ui) that reaches data only through the `/api` endpoints. It is not a .NET project and is not in the solution file.
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
 - `DddTemplate.Web`: Presentation layer: Blazor Interactive Server pages (`Components/`), the `/api/...` endpoints (`Api/`), and the typed API clients the pages call them through (`ApiClients/`).
@@ -83,6 +83,7 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 ## Configuration and Packages
 
 - Connection strings live in user secrets locally (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." --project src/<host project>`) and in the `ConnectionStrings__DefaultConnection` environment variable elsewhere; `appsettings*.json` stays free of them.
+- `NuGet.config` restores only from nuget.org (`<clear />` plus a `*` package source mapping), so machine or user feeds never leak into a build. A private feed goes there with its own `packageSourceMapping` entry.
 - Package versions live only in `Directory.Packages.props` (central package management); a `PackageReference` names the package without a `Version`.
 
 ## Hosting and Deployment
@@ -98,16 +99,37 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 <!--#if (IsReactHost && IsPostgres)-->
 - **Data**: `docker-compose.yml` runs PostgreSQL next to the app and builds the connection string from `POSTGRES_PASSWORD`.
 <!--#endif-->
-<!--#if (IsReactHost)-->
+<!--#if (IsPwa)-->
 
 ## React PWA
 
 - **Layout**: `src/DddTemplate.Web` is a Vite + React + TypeScript app styled with Tailwind CSS v4 and shadcn/ui, made installable by `vite-plugin-pwa` (Workbox service worker, manifest in `vite.config.ts`).
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+
+## React App
+
+- **Layout**: `src/DddTemplate.Web` is a Vite + React + TypeScript single-page app styled with Tailwind CSS v4 and shadcn/ui.
+<!--#endif-->
+<!--#if (IsReactHost)-->
 - **Data access**: The app talks only to this API's `/api` endpoints. In development Vite proxies `/api` to the API's `http` launch profile (`VITE_API_PROXY_TARGET` overrides the target), so the browser sees one origin, as in production.
-- **Routing**: Feature endpoints live under `/api` and are mapped before `MapSpaFallback()`, which answers unknown `/api` routes with a `404` problem response and serves `index.html` for every other extension-less `GET`, so client routes deep-link. Workbox's `navigateFallbackDenylist` keeps `/api`, `/health`, and `/openapi` out of the service worker's app-shell fallback.
+- **Routing**: Feature endpoints live under `/api` and are mapped before `MapSpaFallback()`, which answers unknown `/api` routes with a `404` problem response and serves `index.html` for every other extension-less `GET`, so client routes deep-link.
+<!--#endif-->
+<!--#if (IsPwa)-->
+- **Service worker**: Workbox's `navigateFallbackDenylist` keeps `/api`, `/health`, and `/openapi` out of the service worker's app-shell fallback.
 - **Caching**: Hashed `/assets/` files are cached as immutable; `index.html`, the service worker, and the manifest are served `no-cache` (`SpaFallbackExtensions`), so a deploy reaches installed apps on their next launch.
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+- **Caching**: Hashed `/assets/` files are cached as immutable and `index.html` is served `no-cache` (`SpaFallbackExtensions`), so a deploy reaches every browser on its next visit.
+<!--#endif-->
+<!--#if (IsReactHost)-->
 - **Design system**: shadcn/ui is initialized with its stock theme (`components.json`, the tokens in `src/index.css`, `cn` in `src/lib/utils.ts`) and no components. The app owns its design: add components with `npx shadcn@latest add <component>` and change the tokens rather than styling around them.
+<!--#endif-->
+<!--#if (IsPwa)-->
 - **Icons**: `public/` holds placeholder icons (`favicon.svg`, `apple-touch-icon.png` at 180x180, `pwa-192x192.png`, `pwa-512x512.png`). Replace them at the same sizes with opaque backgrounds (iOS fills transparency with black), keeping the 512 artwork inside the maskable safe zone.
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+- **Icons**: `public/favicon.svg` is a placeholder; replace it.
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
 
@@ -145,8 +167,11 @@ Tests are split into two .NET test projects so fast unit/architecture tests stay
   - `Api/`: HTTP integration tests against the host (`WebApplicationFactory`), covering `/api` endpoints and page status codes.
 <!--#endif-->
   - `Infrastructure/`: Shared fixtures, `[CollectionDefinition]` classes, and test-data builders. This folder holds test infrastructure only; test classes live in the tier folders.
-<!--#if (IsReactHost)-->
+<!--#if (IsPwa)-->
 - `src/DddTemplate.Web/e2e/`: TypeScript Playwright end-to-end tests that run in WebKit with iPhone device profiles (`playwright.config.ts`), against the API on a throwaway database (`e2e/start-api.mjs`) behind the Vite dev server. Run them with `npm run test:e2e` after `npx playwright install webkit`.
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+- `src/DddTemplate.Web/e2e/`: TypeScript Playwright end-to-end tests that run in desktop Chromium (`playwright.config.ts`), against the API on a throwaway database (`e2e/start-api.mjs`) behind the Vite dev server. Run them with `npm run test:e2e` after `npx playwright install chromium`.
 <!--#endif-->
 <!--#if (IncludeE2e)-->
 - `tests/e2e/`: TypeScript Playwright end-to-end tests (`tests/`, `specs/`, `playwright.config.ts`), ready for Playwright Test Agents (`planner`, `generator`, `healer`) via `tests/seed.spec.ts`.

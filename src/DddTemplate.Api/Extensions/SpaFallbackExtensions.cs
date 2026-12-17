@@ -4,17 +4,26 @@ using Microsoft.Net.Http.Headers;
 namespace DddTemplate.Api.Extensions;
 
 /// <summary>
+#if (IsPwa)
 /// Serves the built React PWA from <c>wwwroot</c>: hashed <c>/assets/</c> are cached forever, while the
 /// app shell, service worker, and manifest are revalidated on every load so a deploy reaches installed apps.
+#else
+/// Serves the built React app from <c>wwwroot</c>: hashed <c>/assets/</c> are cached forever, while the
+/// app shell is revalidated on every load so a deploy reaches every browser on its next visit.
+#endif
 /// </summary>
 internal static class SpaFallbackExtensions
 {
     private static readonly HashSet<string> NoCachePaths = new(StringComparer.OrdinalIgnoreCase)
     {
+#if (IsPwa)
         "/index.html",
         "/sw.js",
         "/registerSW.js",
         "/manifest.webmanifest"
+#else
+        "/index.html"
+#endif
     };
 
     internal static WebApplication UseSpaStaticFiles(this WebApplication app)

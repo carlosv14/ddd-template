@@ -13,8 +13,15 @@ A Domain-Driven Design (DDD) layered .NET 10 solution.
 - `src/DddTemplate.Api`: ASP.NET Core Web API host, ProblemDetails, OpenAPI (`/openapi/v1.json` in Development), and `/health` DB check.
 <!--#endif-->
 <!--#if (IsReactHost)-->
-- `src/DddTemplate.Api`: ASP.NET Core Web API host, ProblemDetails, OpenAPI (`/openapi/v1.json` in Development), `/health` DB check, and the built React PWA served from `wwwroot` with client-side routing fallback.
+- `src/DddTemplate.Api`: ASP.NET Core Web API host, ProblemDetails, OpenAPI (`/openapi/v1.json` in Development), `/health` DB check, and the built React app served from `wwwroot` with client-side routing fallback.
+<!--#endif-->
+<!--#if (IsPwa)-->
 - `src/DddTemplate.Web`: React PWA (Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui, vite-plugin-pwa) with Playwright WebKit end-to-end tests in `e2e/`.
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+- `src/DddTemplate.Web`: React single-page app (Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui) with Playwright end-to-end tests in `e2e/`.
+<!--#endif-->
+<!--#if (IsReactHost)-->
 - `Dockerfile`, `docker-compose.yml`, `.env.example`: Container build and deployment of the API and the web app as one image.
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
@@ -57,6 +64,8 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Da
 
 In production or containers, provide it via the `ConnectionStrings__DefaultConnection` environment variable.
 
+Packages restore only from nuget.org (`NuGet.config`), regardless of the feeds configured on the machine.
+
 The host applies pending EF Core migrations at startup, so a deployed instance needs no separate migration step.
 <!--#if (IsBlazorHost)-->
 
@@ -76,7 +85,7 @@ dotnet test tests/DddTemplate.UnitTests
 ```
 <!--#if (IsReactHost)-->
 
-### Web App (React PWA)
+### Web App
 
 Run the API, then the Vite dev server, which proxies `/api` to the API's `http` launch profile:
 
@@ -90,6 +99,8 @@ npm run dev
 Other scripts in `src/DddTemplate.Web`: `npm run build` (type-check and production build into `dist/`), `npm run lint` (oxlint), and `npm run typecheck`.
 
 shadcn/ui is initialized with its stock theme and no components; add what the app needs with `npx shadcn@latest add <component>`. Replace the placeholder icons in `public/` before shipping.
+<!--#endif-->
+<!--#if (IsPwa)-->
 
 ### End-to-End Tests (Playwright, WebKit)
 
@@ -98,6 +109,18 @@ The suite starts the API on a throwaway database and the Vite dev server, then r
 ```bash
 cd src/DddTemplate.Web
 npx playwright install webkit
+npm run test:e2e
+```
+<!--#endif-->
+<!--#if (IsReactHost && !IsPwa)-->
+
+### End-to-End Tests (Playwright, Chromium)
+
+The suite starts the API on a throwaway database and the Vite dev server, then runs in desktop Chromium:
+
+```bash
+cd src/DddTemplate.Web
+npx playwright install chromium
 npm run test:e2e
 ```
 <!--#endif-->

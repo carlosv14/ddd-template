@@ -29,10 +29,10 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 - **Visibility**: `public` when a type crosses a project boundary (DI contract, Razor component, DTO, collection fixture); `internal` when it is a project-local helper. Test assemblies see internals through `InternalsVisibleTo` rather than widening production visibility.
 - **No Speculative Surface**: An interface method or component parameter needs a production caller; a test alone does not justify it. Gate a page/endpoint instead of adding a `CanManage`-style flag for a caller that cannot reach it, and delete a public seam the moment its last non-test caller disappears.
 <!--#if (IsApiHost)-->
-- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, and `OperationResultHttpExtensions` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
+- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `OperationResultHttpExtensions`, and `MutableTimeProvider` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
-- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `MapApi`, `OperationResultHttpExtensions`, and `ApiTransport` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
+- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `MapApi`, `OperationResultHttpExtensions`, `ApiTransport`, and `MutableTimeProvider` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
 <!--#endif-->
 - **Rich Aggregates & Value Objects**: Aggregates, owned entities, and value objects each own their own invariants and return `OperationResult` / `OperationResult<T>` from validation and domain transitions (avoid nullable error returns and avoid duplicating domain validation in application services). Wrap coupled primitives in value objects. `.Application` extension methods on domain entities only project onto DTOs (`LayeringTests.cs` guards this).
 - **Single Type Per File Rule**: Place exactly one class, enum, interface, or record per `.cs` file, matching the file name (e.g. `Order.cs` for `public class Order`, `OrderStatus.cs` for `public enum OrderStatus`).
@@ -59,6 +59,10 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 <!--#if (IsApiHost)-->
 - Endpoints return `result.ToHttpResult()`, `result.ToCreatedHttpResult(...)`, or `result.ToUpdatedHttpResult(...)`, which emit uniform `ProblemDetails` across all 4xx/5xx failures with an `errors` extension array (`{ code, field?, parameters?, description? }`) and log unexpected 500 errors server-side while returning only `{ "code": "internal_error" }`.
 <!--#endif-->
+
+## Time
+
+- Read the current time through the injected `TimeProvider`, never `DateTime.UtcNow` / `DateTimeOffset.UtcNow`. `AddApplication()` registers `TimeProvider.System` only when no clock is registered yet, so tests register their own first. Domain methods take the instant as a parameter instead of a `TimeProvider`.
 
 ## Configuration and Packages
 
@@ -117,6 +121,7 @@ Namespaces match the folder structure in every test project (e.g. `Infrastructur
 <!--#if (IsPostgres)-->
 - **Test Databases**: PostgreSQL tests run against a container (`Testcontainers.PostgreSql`) started once per collection fixture; build the schema with `MigrateAsync` (`EnsureCreatedAsync` bypasses migrations).
 <!--#endif-->
+- **Pinned Time**: Code under test reads time from `TimeProvider`; pin it with `MutableTimeProvider` (`Infrastructure/Common/`) instead of the system clock. `ApplicationFixture` registers one at `ApplicationFixture.UtcNow` (`fixture.Clock`); advancing it moves "now" for later tests in the collection, so assert relative to `UtcNow` where you can.
 - **Collision-Free Test Data**: Tests share a database within each collection, so generate unique markers per test (`Guid.NewGuid()` or deterministic sequential counters in `Infrastructure/Common/`). `Random.Shared` values are a birthday-paradox collision against a shared database, not a marker.
 - **Shared Test Data & Builders**: Put unique-value generators and DTO builders in `tests/DddTemplate.IntegrationTests/Infrastructure/Common/` and call them from every tier instead of copying a private `Unique…`/`New…`/`Create…` helper into each test class.
 - **Cancellation**: Pass `TestContext.Current.CancellationToken` to every async call in a test, so a cancelled or timed-out run stops promptly.

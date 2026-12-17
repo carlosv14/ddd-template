@@ -1,3 +1,4 @@
+using DddTemplate.Api.Extensions;
 using DddTemplate.Application.DependencyInjection;
 using DddTemplate.EntityFrameworkCore;
 using DddTemplate.EntityFrameworkCore.DependencyInjection;
@@ -11,6 +12,7 @@ public sealed class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<UniqueConstraintViolationExceptionHandler>();
         builder.Services.AddOpenApi();
         builder.Services.AddApplication();
         builder.Services.AddEntityFrameworkCore(builder.Configuration);

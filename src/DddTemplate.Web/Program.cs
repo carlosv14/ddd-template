@@ -14,6 +14,7 @@ public sealed class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<UniqueConstraintViolationExceptionHandler>();
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 

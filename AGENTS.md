@@ -74,6 +74,11 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 
 - Connection strings live in user secrets locally (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." --project src/<host project>`) and in the `ConnectionStrings__DefaultConnection` environment variable elsewhere; `appsettings*.json` stays free of them.
 - Package versions live only in `Directory.Packages.props` (central package management); a `PackageReference` names the package without a `Version`.
+
+## Hosting and Deployment
+
+- **Reverse proxy**: In production the host runs behind a TLS-terminating reverse proxy (e.g. Caddy). `UseForwardedHeaders` runs first and trusts `X-Forwarded-For` / `X-Forwarded-Proto` from any address, so the request scheme and client IP are the original ones; publish the host's port only to the proxy, never directly to the internet, or clients could spoof those headers.
+- **Health**: `/health` runs the `AppDbContext` health check; container and proxy health checks use it.
 <!--#if (IsBlazorHost)-->
 
 ## Blazor Server

@@ -12,6 +12,7 @@ Changes to the `ddd-sln` template, newest first. Versions follow the rules in `T
 - `DatabaseInitializationHostedService` in every host: applies pending migrations at startup, creating the SQLite database directory first (`SqliteDatabasePathResolver`).
 - Forwarded headers (`X-Forwarded-For`, `X-Forwarded-Proto`) trusted in every host, for running behind a TLS-terminating reverse proxy such as Caddy.
 - `.editorconfig` marks `Migrations/*.cs` as `generated_code`.
+- `NuGet.config` in every generated solution: `<clear />`, nuget.org only, and a `*` package source mapping, so machine or user feeds never affect a restore and central package management raises no NU1507.
 - `AGENTS.md` rules for unique constraint races, time, startup migration, hosting behind a reverse proxy, and the React PWA.
 
 ### Fixed

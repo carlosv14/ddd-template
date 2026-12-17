@@ -39,6 +39,8 @@ dotnet new ddd-sln -n MyApp --include-agent-docs false
 
 The React overlay lives in `hosts/react/` and is mapped onto the output root only for `--host react`.
 
+Every generated solution has a `NuGet.config` that clears inherited package sources and maps every package to nuget.org, so restores do not depend on (or warn about) the feeds configured on the machine. The template's own working folder uses the same file.
+
 ### Updating Agent Skills
 
 Re-run the sync script in any generated project to pull the latest skill updates into `.agents/skills/`:

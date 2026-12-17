@@ -83,6 +83,7 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 ## Configuration and Packages
 
 - Connection strings live in user secrets locally (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." --project src/<host project>`) and in the `ConnectionStrings__DefaultConnection` environment variable elsewhere; `appsettings*.json` stays free of them.
+- `NuGet.config` restores only from nuget.org (`<clear />` plus a `*` package source mapping), so machine or user feeds never leak into a build. A private feed goes there with its own `packageSourceMapping` entry.
 - Package versions live only in `Directory.Packages.props` (central package management); a `PackageReference` names the package without a `Version`.
 
 ## Hosting and Deployment

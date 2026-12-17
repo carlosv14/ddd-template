@@ -57,6 +57,8 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Da
 
 In production or containers, provide it via the `ConnectionStrings__DefaultConnection` environment variable.
 
+Packages restore only from nuget.org (`NuGet.config`), regardless of the feeds configured on the machine.
+
 The host applies pending EF Core migrations at startup, so a deployed instance needs no separate migration step.
 <!--#if (IsBlazorHost)-->
 

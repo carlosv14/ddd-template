@@ -11,7 +11,7 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
 WORKDIR /src
 
-COPY Directory.Build.props Directory.Packages.props global.json .editorconfig ./
+COPY NuGet.config Directory.Build.props Directory.Packages.props global.json .editorconfig ./
 COPY src/DddTemplate.Domain.Shared/DddTemplate.Domain.Shared.csproj src/DddTemplate.Domain.Shared/
 COPY src/DddTemplate.Domain/DddTemplate.Domain.csproj src/DddTemplate.Domain/
 COPY src/DddTemplate.Application.Contracts/DddTemplate.Application.Contracts.csproj src/DddTemplate.Application.Contracts/

@@ -1,4 +1,4 @@
-# Builds the React PWA and the API, then serves both from one ASP.NET Core container.
+# Builds the React app and the API, then serves both from one ASP.NET Core container.
 FROM node:24-alpine AS web-build
 WORKDIR /app/web
 

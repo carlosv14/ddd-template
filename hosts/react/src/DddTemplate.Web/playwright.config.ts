@@ -16,6 +16,7 @@ export default defineConfig({
     baseURL: webUrl,
     trace: "on-first-retry",
   },
+//#if (IsPwa)
   // The app ships as an iOS Home Screen PWA, so every test runs in WebKit with iPhone viewports:
   // a current flagship and the smallest screen still supported.
   projects: [
@@ -28,6 +29,14 @@ export default defineConfig({
       use: { ...devices["iPhone SE (3rd gen)"] },
     },
   ],
+//#else
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
+//#endif
   webServer: [
     {
       command: "node e2e/start-api.mjs",

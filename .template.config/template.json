@@ -37,7 +37,7 @@
         },
         {
           "choice": "react",
-          "description": "ASP.NET Core Web API (.Api) serving a React PWA (.Web), with Docker deployment files"
+          "description": "ASP.NET Core Web API (.Api) serving a React app (.Web, a PWA unless --pwa false), with Docker deployment files"
         }
       ]
     },
@@ -56,6 +56,16 @@
     "IsApiProject": {
       "type": "computed",
       "value": "(host == \"api\" || host == \"react\")"
+    },
+    "pwa": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "React host only: make the web app an installable PWA (vite-plugin-pwa, manifest, iOS Home Screen icons, Playwright in WebKit on iPhone profiles). false gives a plain React SPA tested in desktop Chromium. Ignored for other hosts.",
+      "defaultValue": "true"
+    },
+    "IsPwa": {
+      "type": "computed",
+      "value": "(IsReactHost && pwa)"
     },
     "db": {
       "type": "parameter",
@@ -253,6 +263,27 @@
           "copyOnly": [
             "**/*.png"
           ]
+        },
+        {
+          "condition": "(IsPwa)",
+          "exclude": [
+            "src/DddTemplate.Web/package.spa.json",
+            "src/DddTemplate.Web/package-lock.spa.json"
+          ]
+        },
+        {
+          "condition": "(!IsPwa)",
+          "exclude": [
+            "src/DddTemplate.Web/package.json",
+            "src/DddTemplate.Web/package-lock.json",
+            "src/DddTemplate.Web/public/apple-touch-icon.png",
+            "src/DddTemplate.Web/public/pwa-192x192.png",
+            "src/DddTemplate.Web/public/pwa-512x512.png"
+          ],
+          "rename": {
+            "src/DddTemplate.Web/package.spa.json": "src/DddTemplate.Web/package.json",
+            "src/DddTemplate.Web/package-lock.spa.json": "src/DddTemplate.Web/package-lock.json"
+          }
         }
       ]
     }

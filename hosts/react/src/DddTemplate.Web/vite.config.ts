@@ -2,7 +2,9 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+//#if (IsPwa)
 import { VitePWA } from "vite-plugin-pwa";
+//#endif
 
 // In production the API (src/DddTemplate.Api) serves the built app from wwwroot. In development Vite serves
 // it and proxies /api to the API's "http" launch profile, so the browser only ever talks to one origin.
@@ -12,6 +14,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+//#if (IsPwa)
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
@@ -40,6 +43,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/health$/, /^\/openapi\//],
       },
     }),
+//#endif
   ],
   resolve: {
     alias: {

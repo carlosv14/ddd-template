@@ -4,13 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
+<!--#if (IsPwa)-->
     <!-- iOS Home Screen install: launch standalone, keep dark status-bar text, and label the icon. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="DddTemplate" />
+<!--#endif-->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<!--#if (IsPwa)-->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<!--#endif-->
     <title>DddTemplate</title>
   </head>
   <body>

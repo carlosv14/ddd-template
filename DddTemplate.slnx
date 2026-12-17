@@ -10,7 +10,7 @@
     <Project Path="src/DddTemplate.Application.Contracts/DddTemplate.Application.Contracts.csproj" />
     <Project Path="src/DddTemplate.Application/DddTemplate.Application.csproj" />
     <Project Path="src/DddTemplate.EntityFrameworkCore/DddTemplate.EntityFrameworkCore.csproj" />
-    <!--#if (IsApiHost)-->
+    <!--#if (IsApiProject)-->
     <Project Path="src/DddTemplate.Api/DddTemplate.Api.csproj" />
     <!--#endif-->
     <!--#if (IsBlazorHost)-->

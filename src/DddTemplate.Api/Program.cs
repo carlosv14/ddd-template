@@ -36,6 +36,9 @@ public sealed class Program
 
         app.UseForwardedHeaders();
         app.UseExceptionHandler();
+#if (IsReactHost)
+        app.UseSpaStaticFiles();
+#endif
 
         if (app.Environment.IsDevelopment())
         {
@@ -43,6 +46,9 @@ public sealed class Program
         }
 
         app.MapHealthChecks("/health");
+#if (IsReactHost)
+        app.MapSpaFallback();
+#endif
 
         app.Run();
     }

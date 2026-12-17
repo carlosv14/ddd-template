@@ -6,6 +6,9 @@ A change is done when all of these hold:
 - `dotnet build` reports 0 warnings and 0 errors (code style is enforced in the build).
 - `dotnet test` is green, and every new behavior has a test at the lowest tier that can express it.
 - `dotnet list package --vulnerable --include-transitive` reports nothing.
+<!--#if (IsReactHost)-->
+- In `src/DddTemplate.Web`: `npm run lint` is clean, `npm run build` (which type-checks) succeeds, `npm run test:e2e` is green, and `npm audit` reports nothing.
+<!--#endif-->
 
 ## Solution Architecture & Layering Rules
 
@@ -23,6 +26,10 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 <!--#if (IsApiHost)-->
 - `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints).
 <!--#endif-->
+<!--#if (IsReactHost)-->
+- `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints) that also serves the built React PWA from `wwwroot`.
+- `src/DddTemplate.Web`: React PWA client (Vite, React, TypeScript, Tailwind CSS, shadcn/ui) that reaches data only through the `/api` endpoints. It is not a .NET project and is not in the solution file.
+<!--#endif-->
 <!--#if (IsBlazorHost)-->
 - `DddTemplate.Web`: Presentation layer: Blazor Interactive Server pages (`Components/`), the `/api/...` endpoints (`Api/`), and the typed API clients the pages call them through (`ApiClients/`).
 <!--#endif-->
@@ -30,6 +37,9 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 - **No Speculative Surface**: An interface method or component parameter needs a production caller; a test alone does not justify it. Gate a page/endpoint instead of adding a `CanManage`-style flag for a caller that cannot reach it, and delete a public seam the moment its last non-test caller disappears.
 <!--#if (IsApiHost)-->
 - **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `OperationResultHttpExtensions`, and `MutableTimeProvider` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
+<!--#endif-->
+<!--#if (IsReactHost)-->
+- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `OperationResultHttpExtensions`, `SpaFallbackExtensions`, and `MutableTimeProvider` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
 - **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `UniqueConstraintViolationException`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `MapApi`, `OperationResultHttpExtensions`, `ApiTransport`, and `MutableTimeProvider` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
@@ -62,7 +72,7 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 - Expected business outcomes (validation, not found, conflict, unauthorized, forbidden) return `OperationResult` / `OperationResult<T>` carrying one or more code-first `Error` values (`Error.Validation`, `Error.NotFound`, `Error.Conflict`, etc.) categorized by `ErrorType`. Exceptions are for bugs and infrastructure failures.
 - `Error` is code-first: `Code` is the required stable identifier (e.g. `"orders.not_found"`, `"member.username_too_long"`), `Parameters` carries structured interpolation values (e.g. `{ ["max"] = 50 }`), `Field` identifies the validated property, and `Description` is optional (used for server logs and optional client fallback copy).
 - Define reusable domain error catalogs (e.g. `OrderErrors`) using `Error` factory methods, and return them directly via implicit conversion (`return OrderErrors.NotFound(id);`).
-<!--#if (IsApiHost)-->
+<!--#if (IsApiProject)-->
 - Endpoints return `result.ToHttpResult()`, `result.ToCreatedHttpResult(...)`, or `result.ToUpdatedHttpResult(...)`, which emit uniform `ProblemDetails` across all 4xx/5xx failures with an `errors` extension array (`{ code, field?, parameters?, description? }`) and log unexpected 500 errors server-side while returning only `{ "code": "internal_error" }`.
 <!--#endif-->
 
@@ -79,6 +89,26 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 
 - **Reverse proxy**: In production the host runs behind a TLS-terminating reverse proxy (e.g. Caddy). `UseForwardedHeaders` runs first and trusts `X-Forwarded-For` / `X-Forwarded-Proto` from any address, so the request scheme and client IP are the original ones; publish the host's port only to the proxy, never directly to the internet, or clients could spoof those headers.
 - **Health**: `/health` runs the `AppDbContext` health check; container and proxy health checks use it.
+<!--#if (IsReactHost)-->
+- **Container**: `Dockerfile` builds the web app (`node:24-alpine`) and publishes the API (`dotnet/sdk:10.0`) into a non-root `dotnet/aspnet:10.0` image that serves both on port 8080 with a `HEALTHCHECK` on `/health`. `docker-compose.yml` runs it with settings from `.env` (copy `.env.example`; never commit `.env`).
+<!--#endif-->
+<!--#if (IsReactHost && IsSqlite)-->
+- **Data**: The container keeps the SQLite database in the `/data` volume (`ConnectionStrings__DefaultConnection=Data Source=/data/dddtemplate.db`); a bind-mounted host directory must be writable by the container user (UID 1654).
+<!--#endif-->
+<!--#if (IsReactHost && IsPostgres)-->
+- **Data**: `docker-compose.yml` runs PostgreSQL next to the app and builds the connection string from `POSTGRES_PASSWORD`.
+<!--#endif-->
+<!--#if (IsReactHost)-->
+
+## React PWA
+
+- **Layout**: `src/DddTemplate.Web` is a Vite + React + TypeScript app styled with Tailwind CSS v4 and shadcn/ui, made installable by `vite-plugin-pwa` (Workbox service worker, manifest in `vite.config.ts`).
+- **Data access**: The app talks only to this API's `/api` endpoints. In development Vite proxies `/api` to the API's `http` launch profile (`VITE_API_PROXY_TARGET` overrides the target), so the browser sees one origin, as in production.
+- **Routing**: Feature endpoints live under `/api` and are mapped before `MapSpaFallback()`, which answers unknown `/api` routes with a `404` problem response and serves `index.html` for every other extension-less `GET`, so client routes deep-link. Workbox's `navigateFallbackDenylist` keeps `/api`, `/health`, and `/openapi` out of the service worker's app-shell fallback.
+- **Caching**: Hashed `/assets/` files are cached as immutable; `index.html`, the service worker, and the manifest are served `no-cache` (`SpaFallbackExtensions`), so a deploy reaches installed apps on their next launch.
+- **Design system**: shadcn/ui is initialized with its stock theme (`components.json`, the tokens in `src/index.css`, `cn` in `src/lib/utils.ts`) and no components. The app owns its design: add components with `npx shadcn@latest add <component>` and change the tokens rather than styling around them.
+- **Icons**: `public/` holds placeholder icons (`favicon.svg`, `apple-touch-icon.png` at 180x180, `pwa-192x192.png`, `pwa-512x512.png`). Replace them at the same sizes with opaque backgrounds (iOS fills transparency with black), keeping the 512 artwork inside the maskable safe zone.
+<!--#endif-->
 <!--#if (IsBlazorHost)-->
 
 ## Blazor Server
@@ -108,13 +138,16 @@ Tests are split into two .NET test projects so fast unit/architecture tests stay
 <!--#endif-->
   - `Data/`: `AppDbContext` mappings, concurrency, and schema constraint tests.
   - `Application/`: Use-case and aggregate invariant tests through application service interfaces.
-<!--#if (IsApiHost)-->
+<!--#if (IsApiProject)-->
   - `Api/`: HTTP integration tests against the host (`WebApplicationFactory`).
 <!--#endif-->
 <!--#if (IsBlazorHost)-->
   - `Api/`: HTTP integration tests against the host (`WebApplicationFactory`), covering `/api` endpoints and page status codes.
 <!--#endif-->
   - `Infrastructure/`: Shared fixtures, `[CollectionDefinition]` classes, and test-data builders. This folder holds test infrastructure only; test classes live in the tier folders.
+<!--#if (IsReactHost)-->
+- `src/DddTemplate.Web/e2e/`: TypeScript Playwright end-to-end tests that run in WebKit with iPhone device profiles (`playwright.config.ts`), against the API on a throwaway database (`e2e/start-api.mjs`) behind the Vite dev server. Run them with `npm run test:e2e` after `npx playwright install webkit`.
+<!--#endif-->
 <!--#if (IncludeE2e)-->
 - `tests/e2e/`: TypeScript Playwright end-to-end tests (`tests/`, `specs/`, `playwright.config.ts`), ready for Playwright Test Agents (`planner`, `generator`, `healer`) via `tests/seed.spec.ts`.
 <!--#endif-->

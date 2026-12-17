@@ -1,0 +1,48 @@
+services:
+  dddtemplate:
+    build: .
+    image: dddtemplate:${IMAGE_TAG:-latest}
+    container_name: dddtemplate
+    restart: unless-stopped
+    ports:
+      # Publish only where the reverse proxy (e.g. Caddy) can reach it: the app trusts X-Forwarded-* headers.
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+#if (IsSqlite)
+      ConnectionStrings__DefaultConnection: Data Source=/data/dddtemplate.db
+    volumes:
+      - ${DATA_DIR:-dddtemplate-data}:/data
+#else
+      ConnectionStrings__DefaultConnection: Host=db;Database=dddtemplate;Username=dddtemplate;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+#endif
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+#if (IsPostgres)
+
+  db:
+    image: postgres:17-alpine
+    container_name: dddtemplate-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dddtemplate
+      POSTGRES_USER: dddtemplate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ${DATA_DIR:-dddtemplate-data}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dddtemplate -d dddtemplate"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+#endif
+
+volumes:
+  dddtemplate-data:

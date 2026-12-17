@@ -17,6 +17,9 @@ dotnet new ddd-sln -n MyApp --allow-scripts yes
 # Blazor Interactive Server (.Web) + PostgreSQL
 dotnet new ddd-sln -n MyApp --host blazor --db postgres --allow-scripts yes
 
+# Web API (.Api) serving a React PWA (.Web) + Docker deployment files
+dotnet new ddd-sln -n MyApp --host react --allow-scripts yes
+
 # Omit AGENTS.md and agent skills
 dotnet new ddd-sln -n MyApp --include-agent-docs false
 ```
@@ -25,10 +28,16 @@ dotnet new ddd-sln -n MyApp --include-agent-docs false
 
 | Flag | Values | Default | Description |
 | --- | --- | --- | --- |
-| `--host` | `api`, `blazor` | `api` | Presentation/host layer (`*.Api` or `*.Web`) |
+| `--host` | `api`, `blazor`, `react` | `api` | Presentation/host layer: `*.Api`, Blazor `*.Web`, or `*.Api` serving a React PWA in `*.Web` |
 | `--db` | `sqlite`, `postgres` | `sqlite` | EF Core database provider |
-| `--includeE2e` | `auto`, `true`, `false` | `auto` | TypeScript Playwright E2E suite (`auto` = included for Blazor, omitted for API) |
+| `--includeE2e` | `auto`, `true`, `false` | `auto` | TypeScript Playwright E2E suite in `tests/e2e` (`auto` = included for Blazor, omitted for API). Ignored for `react`, which always ships its own WebKit suite in `src/*.Web/e2e` |
 | `--include-agent-docs` | `true`, `false` | `true` | Include `AGENTS.md` and `scripts/sync-skills.sh` |
+
+### React Host
+
+`--host react` generates the `*.Api` project (identical to the `api` host, plus `SpaFallbackExtensions` to serve the built app from `wwwroot`) and `src/*.Web`, a Vite + React + TypeScript PWA with Tailwind CSS v4, shadcn/ui initialized with its stock theme and no components, vite-plugin-pwa (Workbox), placeholder icons suited to iOS Home Screen install, and a Playwright suite that runs in WebKit with iPhone device profiles. It always includes the deployment files: a multi-stage `Dockerfile` (non-root, `/data` volume for SQLite, `HEALTHCHECK` on `/health`), `docker-compose.yml`, `.dockerignore`, and `.env.example`. CI workflows and deployment runbooks are left to the consuming app.
+
+The React overlay lives in `hosts/react/` and is mapped onto the output root only for `--host react`.
 
 ### Updating Agent Skills
 

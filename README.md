@@ -12,6 +12,11 @@ A Domain-Driven Design (DDD) layered .NET 10 solution.
 <!--#if (IsApiHost)-->
 - `src/DddTemplate.Api`: ASP.NET Core Web API host, ProblemDetails, OpenAPI (`/openapi/v1.json` in Development), and `/health` DB check.
 <!--#endif-->
+<!--#if (IsReactHost)-->
+- `src/DddTemplate.Api`: ASP.NET Core Web API host, ProblemDetails, OpenAPI (`/openapi/v1.json` in Development), `/health` DB check, and the built React PWA served from `wwwroot` with client-side routing fallback.
+- `src/DddTemplate.Web`: React PWA (Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui, vite-plugin-pwa) with Playwright WebKit end-to-end tests in `e2e/`.
+- `Dockerfile`, `docker-compose.yml`, `.env.example`: Container build and deployment of the API and the web app as one image.
+<!--#endif-->
 <!--#if (IsBlazorHost)-->
 - `src/DddTemplate.Web`: Blazor Interactive Server host with Error/NotFound pages, `/api` endpoints (`Api/`) that pages call through typed API clients (`ApiClients/`), and `/health` DB check.
 <!--#endif-->
@@ -29,12 +34,12 @@ Database connection strings are intentionally excluded from `appsettings.json` a
 
 For local development, store it in .NET User Secrets:
 
-<!--#if (IsApiHost && IsSqlite)-->
+<!--#if (IsApiProject && IsSqlite)-->
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Data Source=dddtemplate.db" --project src/DddTemplate.Api
 ```
 <!--#endif-->
-<!--#if (IsApiHost && IsPostgres)-->
+<!--#if (IsApiProject && IsPostgres)-->
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=dddtemplate;Username=postgres;Password=postgres" --project src/DddTemplate.Api
 ```
@@ -69,6 +74,37 @@ dotnet test
 # Run fast unit & architecture tests only (no DB / Docker / host build)
 dotnet test tests/DddTemplate.UnitTests
 ```
+<!--#if (IsReactHost)-->
+
+### Web App (React PWA)
+
+Run the API, then the Vite dev server, which proxies `/api` to the API's `http` launch profile:
+
+```bash
+dotnet run --project src/DddTemplate.Api --launch-profile http
+cd src/DddTemplate.Web
+npm install
+npm run dev
+```
+
+Other scripts in `src/DddTemplate.Web`: `npm run build` (type-check and production build into `dist/`), `npm run lint` (oxlint), and `npm run typecheck`.
+
+shadcn/ui is initialized with its stock theme and no components; add what the app needs with `npx shadcn@latest add <component>`. Replace the placeholder icons in `public/` before shipping.
+
+### End-to-End Tests (Playwright, WebKit)
+
+The suite starts the API on a throwaway database and the Vite dev server, then runs in WebKit with iPhone device profiles:
+
+```bash
+cd src/DddTemplate.Web
+npx playwright install webkit
+npm run test:e2e
+```
+<!--#endif-->
+<!--#if (IsReactHost && IsPostgres)-->
+
+Set `ConnectionStrings__DefaultConnection` to a disposable PostgreSQL database before running the suite.
+<!--#endif-->
 <!--#if (IncludeE2e)-->
 
 ### End-to-End Tests (Playwright)
@@ -98,7 +134,7 @@ Once your connection string is configured, restore the local `dotnet-ef` tool an
 dotnet tool restore
 ```
 
-<!--#if (IsApiHost)-->
+<!--#if (IsApiProject)-->
 ```bash
 dotnet ef migrations add InitialCreate --project src/DddTemplate.EntityFrameworkCore --startup-project src/DddTemplate.Api
 dotnet ef database update --project src/DddTemplate.EntityFrameworkCore --startup-project src/DddTemplate.Api
@@ -121,4 +157,25 @@ dotnet ef database update --project src/DddTemplate.EntityFrameworkCore --startu
 ```bash
 dotnet run --project src/DddTemplate.Web
 ```
+<!--#endif-->
+<!--#if (IsReactHost)-->
+
+### Deploy with Docker
+
+The `Dockerfile` builds the web app and the API into one non-root image that serves both on port 8080, with a `HEALTHCHECK` on `/health`.
+
+```bash
+cp .env.example .env   # then edit .env
+docker compose up -d --build
+```
+
+Put a TLS-terminating reverse proxy (e.g. Caddy) in front of the published port and expose only the proxy: the host trusts the proxy's `X-Forwarded-For` / `X-Forwarded-Proto` headers so it sees the original scheme and client IP.
+<!--#endif-->
+<!--#if (IsReactHost && IsSqlite)-->
+
+The SQLite database lives in the `/data` volume (a named volume by default, or the host directory in `DATA_DIR`, which must be writable by UID 1654).
+<!--#endif-->
+<!--#if (IsReactHost && IsPostgres)-->
+
+`docker-compose.yml` also runs PostgreSQL; set `POSTGRES_PASSWORD` in `.env`.
 <!--#endif-->

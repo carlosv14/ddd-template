@@ -20,7 +20,7 @@
     <ProjectReference Include="..\..\src\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\src\DddTemplate.Application\DddTemplate.Application.csproj" />
     <ProjectReference Include="..\..\src\DddTemplate.EntityFrameworkCore\DddTemplate.EntityFrameworkCore.csproj" />
-    <!--#if (IsApiHost)-->
+    <!--#if (IsApiProject)-->
     <ProjectReference Include="..\..\src\DddTemplate.Api\DddTemplate.Api.csproj" />
     <!--#endif-->
     <!--#if (IsBlazorHost)-->

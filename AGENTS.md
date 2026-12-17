@@ -1,0 +1,121 @@
+# DddTemplate
+
+## Definition of Done
+
+A change is done when all of these hold:
+- `dotnet build` reports 0 warnings and 0 errors (code style is enforced in the build).
+- `dotnet test` is green, and every new behavior has a test at the lowest tier that can express it.
+- `dotnet list package --vulnerable --include-transitive` reports nothing.
+
+## Solution Architecture & Layering Rules
+
+The codebase follows Domain-Driven Design (DDD) layered architecture. Dependencies point inward toward the domain; `tests/DddTemplate.UnitTests/Architecture/LayeringTests.cs` enforces the exact project graph.
+- `DddTemplate.Domain.Shared`: Constants, enums (annotated with `[JsonConverter(typeof(JsonStringEnumConverter<TEnum>))]` when serialized over HTTP), shared result/paging primitives (`Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`), and pure shared rules.
+- `DddTemplate.Domain`: Aggregates, owned entities, value objects, domain services, write repository interfaces, and `IUnitOfWork`.
+- `DddTemplate.Application.Contracts`: Feature-organized contracts with service and read-only `I*Queries` interfaces at `<Feature>/`, response DTOs in `<Feature>/Dtos/`, and request/input records in `<Feature>/Requests/`.
+- `DddTemplate.Application`: Write-side application service implementations and unit-of-work orchestration.
+<!--#if (IsSqlite)-->
+- `DddTemplate.EntityFrameworkCore`: `AppDbContext` (with aggregate `DbSet<T>` properties), SQLite mappings, write repository implementations, and read-only `I*Queries` implementations projecting directly onto `Application.Contracts` DTOs.
+<!--#endif-->
+<!--#if (IsPostgres)-->
+- `DddTemplate.EntityFrameworkCore`: `AppDbContext` (with aggregate `DbSet<T>` properties), PostgreSQL mappings (snake_case via `EFCore.NamingConventions`), write repository implementations, and read-only `I*Queries` implementations projecting directly onto `Application.Contracts` DTOs.
+<!--#endif-->
+<!--#if (IsApiHost)-->
+- `DddTemplate.Api`: Presentation layer (ASP.NET Core Web API `/api/...` endpoints).
+<!--#endif-->
+<!--#if (IsBlazorHost)-->
+- `DddTemplate.Web`: Presentation layer: Blazor Interactive Server pages (`Components/`), the `/api/...` endpoints (`Api/`), and the typed API clients the pages call them through (`ApiClients/`).
+<!--#endif-->
+- **Visibility**: `public` when a type crosses a project boundary (DI contract, Razor component, DTO, collection fixture); `internal` when it is a project-local helper. Test assemblies see internals through `InternalsVisibleTo` rather than widening production visibility.
+- **No Speculative Surface**: An interface method or component parameter needs a production caller; a test alone does not justify it. Gate a page/endpoint instead of adding a `CanManage`-style flag for a caller that cannot reach it, and delete a public seam the moment its last non-test caller disappears.
+<!--#if (IsApiHost)-->
+- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, and `OperationResultHttpExtensions` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
+<!--#endif-->
+<!--#if (IsBlazorHost)-->
+- **Template Building Blocks**: `Entity`, `AggregateRoot`, `IUnitOfWork`, `EfRepositoryBase`, `QueryablePagingExtensions`, `Error`, `ErrorType`, `OperationResult`, `PagedRequest`, `PagedResult`, `MapApi`, `OperationResultHttpExtensions`, and `ApiTransport` are exempt from No Speculative Surface: they are the foundation features build on, so keep them even before their first caller exists.
+<!--#endif-->
+- **Rich Aggregates & Value Objects**: Aggregates, owned entities, and value objects each own their own invariants and return `OperationResult` / `OperationResult<T>` from validation and domain transitions (avoid nullable error returns and avoid duplicating domain validation in application services). Wrap coupled primitives in value objects. `.Application` extension methods on domain entities only project onto DTOs (`LayeringTests.cs` guards this).
+- **Single Type Per File Rule**: Place exactly one class, enum, interface, or record per `.cs` file, matching the file name (e.g. `Order.cs` for `public class Order`, `OrderStatus.cs` for `public enum OrderStatus`).
+
+## Persistence
+
+- **Unit of work**: One use case commits once, through `IUnitOfWork.SaveChangesAsync` in the application service. Repositories only stage changes (`Add`, `Remove`, mutations on tracked aggregates). One aggregate changes per transaction.
+- **Command/Query Separation (CQS)**: Keep reads and writes in separate methods and endpoints (avoid combined `GetOrCreate` / `GetOrInitialize` endpoints). `GET` endpoints query `I*Queries` directly. Create/update/transition write methods on `I*AppService` return only the entity ID (`OperationResult<TId>`), and their endpoints return only the resource URL in the `Location` header (`ToCreatedHttpResult` → `201 Created`, `ToUpdatedHttpResult` → `204 No Content`) so clients fetch the updated DTO via `GET` (cross-origin API consumers require `Access-Control-Expose-Headers: Location` in CORS to read `Location`). Deletes and commands with no resulting resource return plain `OperationResult` → `result.ToHttpResult()` (`204 No Content` without `Location`).
+- **Write repositories vs. projected queries (CQRS-lite)**: Load aggregates tracked through `I*Repository` (`FindByIdAsync` or `Query()`) when mutating state. Domain repositories stay write-focused and never accept `Expression<Func<...>>` selectors, return `IQueryable<T>`, or expose paging helpers (`LayeringTests.cs` enforces this). Serve reads through `I*Queries` (`Application.Contracts/<Feature>/`, implemented in `EntityFrameworkCore/Queries/`) projecting `AsNoTracking().Select(...)` directly onto DTOs inside `EntityFrameworkCore`. Expose `DbSet<T>` properties on `AppDbContext` for aggregate roots.
+- **Whole aggregates & owned mappings**: `FindByIdAsync` loads the root plus owned and auto-included navigations only. Map owned child collections with `OwnsMany` (using strongly typed FK/key properties instead of shadow strings, and `UsePropertyAccessMode(PropertyAccessMode.Field)` over `_camelCase` backing fields) and owned value objects with `OwnsOne`, or load child collections via `Query().Include(...)` so invariants are checked against the full aggregate.
+- **Deterministic paging**: `QueryablePagingExtensions.ToPagedResultAsync` is used in `EntityFrameworkCore/Queries/` (not repositories) and takes an `IOrderedQueryable`; end the ordering with a unique key (`.OrderBy(x => x.Name).ThenBy(x => x.Id)`) so rows cannot repeat or vanish between pages. Searching and sorting belong on a query record derived from `PagedRequest`, with typed filters and a sort enum.
+- **Mappings**: Entity configuration lives in `IEntityTypeConfiguration<T>` classes in `.EntityFrameworkCore` (picked up by `ApplyConfigurationsFromAssembly`); domain types stay persistence-ignorant.
+<!--#if (IsPostgres)-->
+- **Naming**: snake_case table and column names are applied automatically; write mappings with C# names.
+<!--#endif-->
+- **Migrations**: Schema changes go through `dotnet tool restore` and then `dotnet ef migrations add <Name> --project src/DddTemplate.EntityFrameworkCore --startup-project src/<host project>`. Migration files are generated; regenerate them instead of hand-editing.
+
+## Errors and Results
+
+- Expected business outcomes (validation, not found, conflict, unauthorized, forbidden) return `OperationResult` / `OperationResult<T>` carrying one or more code-first `Error` values (`Error.Validation`, `Error.NotFound`, `Error.Conflict`, etc.) categorized by `ErrorType`. Exceptions are for bugs and infrastructure failures.
+- `Error` is code-first: `Code` is the required stable identifier (e.g. `"orders.not_found"`, `"member.username_too_long"`), `Parameters` carries structured interpolation values (e.g. `{ ["max"] = 50 }`), `Field` identifies the validated property, and `Description` is optional (used for server logs and optional client fallback copy).
+- Define reusable domain error catalogs (e.g. `OrderErrors`) using `Error` factory methods, and return them directly via implicit conversion (`return OrderErrors.NotFound(id);`).
+<!--#if (IsApiHost)-->
+- Endpoints return `result.ToHttpResult()`, `result.ToCreatedHttpResult(...)`, or `result.ToUpdatedHttpResult(...)`, which emit uniform `ProblemDetails` across all 4xx/5xx failures with an `errors` extension array (`{ code, field?, parameters?, description? }`) and log unexpected 500 errors server-side while returning only `{ "code": "internal_error" }`.
+<!--#endif-->
+
+## Configuration and Packages
+
+- Connection strings live in user secrets locally (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." --project src/<host project>`) and in the `ConnectionStrings__DefaultConnection` environment variable elsewhere; `appsettings*.json` stays free of them.
+- Package versions live only in `Directory.Packages.props` (central package management); a `PackageReference` names the package without a `Version`.
+<!--#if (IsBlazorHost)-->
+
+## Blazor Server
+
+- **Components call the API, endpoints call the application**: Pages and components reach data only through typed API clients in `ApiClients/` that call this host's `/api` endpoints. Only the endpoints in `Api/` use application services and query interfaces, so every operation runs in its own request scope; a circuit keeps one DI scope for the user's whole session, which would make a component-held `DbContext` long-lived and shared. `WebLayeringTests.ComponentsReachDataOnlyThroughApiClients` enforces this.
+- **Endpoints**: Each feature maps its endpoints onto the group returned by `MapApi()` (e.g. `api.MapOrderEndpoints()` in `Api/Orders/OrderEndpoints.cs`). `GET` endpoints query `I*Queries` directly; write endpoints call `I*AppService` and return `result.ToHttpResult()`, `result.ToCreatedHttpResult(...)`, or `result.ToUpdatedHttpResult(...)`. The `/api` prefix keeps their error responses out of the HTML not-found page.
+- **API clients**: Each feature gets its own client (e.g. `ApiClients/Orders/OrdersApiClient.cs`) that builds the `HttpRequestMessage` and delegates to `ApiTransport` (`SendAsync` for reads/bodyless commands and `SendForLocationAsync` for writes returning a `Location` header), which maps the response back to `OperationResult` / `OperationResult<T>` (field errors and error codes intact, server errors logged and hidden). Clients are their own types: implementing an `I*AppService` or `I*Queries` would replace the real service in the shared container and make the endpoints call themselves.
+- **Prerendering**: Interactive pages run `OnInitializedAsync` once during prerender and again when the circuit connects; persist loaded data with `[PersistentState]` so each page load calls the API once.
+- **Base address**: `Api:BaseAddress` points the clients at this host (set in `appsettings.Development.json`, `Api__BaseAddress` elsewhere); the host fails fast at startup when it is missing.
+- Run production-like checks from `dotnet publish` output: framework static assets such as `blazor.web.js` are served from build output only in the Development environment.
+<!--#endif-->
+
+## Workflow
+
+- All work belongs on feature branches; `develop` and `main` change only through merges.
+
+## Testing Standards & Conventions
+
+### Where to Put Tests
+Tests are split into two .NET test projects so fast unit/architecture tests stay decoupled from EF Core, ASP.NET Core, and Docker:
+- `tests/DddTemplate.UnitTests/`: Fast, no-database tests (`Architecture/`, `Domain/`).
+  - `Architecture/`: Project dependency, framework boundary, and rich-aggregate architecture checks (`LayeringTests.cs`).
+  - `Domain/`: Pure domain unit tests and value-object/converter tests (no database needed).
+- `tests/DddTemplate.IntegrationTests/`: Database and host integration tests (`Data/`, `Application/`, `Api/`, `Infrastructure/`).
+<!--#if (IsBlazorHost)-->
+  - `Architecture/`: Blazor component boundary checks (`WebLayeringTests.cs`).
+<!--#endif-->
+  - `Data/`: `AppDbContext` mappings, concurrency, and schema constraint tests.
+  - `Application/`: Use-case and aggregate invariant tests through application service interfaces.
+<!--#if (IsApiHost)-->
+  - `Api/`: HTTP integration tests against the host (`WebApplicationFactory`).
+<!--#endif-->
+<!--#if (IsBlazorHost)-->
+  - `Api/`: HTTP integration tests against the host (`WebApplicationFactory`), covering `/api` endpoints and page status codes.
+<!--#endif-->
+  - `Infrastructure/`: Shared fixtures, `[CollectionDefinition]` classes, and test-data builders. This folder holds test infrastructure only; test classes live in the tier folders.
+<!--#if (IncludeE2e)-->
+- `tests/e2e/`: TypeScript Playwright end-to-end tests (`tests/`, `specs/`, `playwright.config.ts`), ready for Playwright Test Agents (`planner`, `generator`, `healer`) via `tests/seed.spec.ts`.
+<!--#endif-->
+
+Namespaces match the folder structure in every test project (e.g. `Infrastructure/Api/ApiCollection.cs` uses `DddTemplate.IntegrationTests.Infrastructure.Api`, and `Infrastructure/Common/` uses `DddTemplate.IntegrationTests.Infrastructure.Common`).
+
+### How to Write Tests
+- **Outcome-Based Test Naming**: Name test methods in PascalCase stating the observable outcome (e.g., `PlacingAnEmptyOrderReturnsValidationFailure`, `UnknownRouteReturnsNotFoundPage`), never `Method_Condition_Expected` with underscores.
+- **Seam-Based & Single-Tier Assertions**: Assert behavior through public interfaces (`I*AppService`, `I*Queries`, HTTP endpoints) without mocking internal collaborators. Assert each fact at the lowest tier that can express it and do not repeat it at higher tiers.
+- **Shared Fixtures, Scoped Isolation**: Tests that need the database or the host share one fixture per tier through a named `[Collection]`. A test class in such a collection implements `IAsyncDisposable`, creates `_scope = fixture.Services.CreateAsyncScope()` in its constructor, resolves services from `_scope.ServiceProvider`, and disposes the scope, so `DbContext` state never leaks across tests.
+- **Test Configuration**: Point the host at a test database with `WebApplicationFactory.WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:DefaultConnection", ...))`, as `Api/HostEndpointTests.cs` does, so tests never touch a developer's database.
+<!--#if (IsSqlite)-->
+- **Test Databases**: SQLite tests use a unique temp-file database per fixture (`Data Source=<temp path>`) and delete it on dispose; build the schema with `MigrateAsync` once migrations exist (`EnsureCreatedAsync` bypasses migrations).
+<!--#endif-->
+<!--#if (IsPostgres)-->
+- **Test Databases**: PostgreSQL tests run against a container (`Testcontainers.PostgreSql`) started once per collection fixture; build the schema with `MigrateAsync` (`EnsureCreatedAsync` bypasses migrations).
+<!--#endif-->
+- **Collision-Free Test Data**: Tests share a database within each collection, so generate unique markers per test (`Guid.NewGuid()` or deterministic sequential counters in `Infrastructure/Common/`). `Random.Shared` values are a birthday-paradox collision against a shared database, not a marker.
+- **Shared Test Data & Builders**: Put unique-value generators and DTO builders in `tests/DddTemplate.IntegrationTests/Infrastructure/Common/` and call them from every tier instead of copying a private `Unique…`/`New…`/`Create…` helper into each test class.
+- **Cancellation**: Pass `TestContext.Current.CancellationToken` to every async call in a test, so a cancelled or timed-out run stops promptly.

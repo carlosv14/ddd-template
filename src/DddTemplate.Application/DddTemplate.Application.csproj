@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain\DddTemplate.Domain.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain.Shared\DddTemplate.Domain.Shared.csproj" />
+  </ItemGroup>
+</Project>

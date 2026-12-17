@@ -1,0 +1,24 @@
+<Solution>
+  <!--#if (includeAgentDocs)-->
+  <Folder Name="/docs/">
+    <File Path="AGENTS.md" />
+  </Folder>
+  <!--#endif-->
+  <Folder Name="/src/">
+    <Project Path="src/DddTemplate.Domain.Shared/DddTemplate.Domain.Shared.csproj" />
+    <Project Path="src/DddTemplate.Domain/DddTemplate.Domain.csproj" />
+    <Project Path="src/DddTemplate.Application.Contracts/DddTemplate.Application.Contracts.csproj" />
+    <Project Path="src/DddTemplate.Application/DddTemplate.Application.csproj" />
+    <Project Path="src/DddTemplate.EntityFrameworkCore/DddTemplate.EntityFrameworkCore.csproj" />
+    <!--#if (IsApiHost)-->
+    <Project Path="src/DddTemplate.Api/DddTemplate.Api.csproj" />
+    <!--#endif-->
+    <!--#if (IsBlazorHost)-->
+    <Project Path="src/DddTemplate.Web/DddTemplate.Web.csproj" />
+    <!--#endif-->
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DddTemplate.UnitTests/DddTemplate.UnitTests.csproj" />
+    <Project Path="tests/DddTemplate.IntegrationTests/DddTemplate.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

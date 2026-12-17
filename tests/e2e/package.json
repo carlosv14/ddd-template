@@ -1,0 +1,21 @@
+{
+  "name": "dddtemplate-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "agents:init:claude": "playwright init-agents --loop=claude",
+    "agents:init:vscode": "playwright init-agents --loop=vscode",
+    "agents:init:codex": "playwright init-agents --loop=codex",
+    "agents:init:opencode": "playwright init-agents --loop=opencode"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

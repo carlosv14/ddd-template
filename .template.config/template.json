@@ -1,0 +1,201 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "cvare",
+  "classifications": [
+    "Solution",
+    "DDD",
+    "Web",
+    "API",
+    "Blazor"
+  ],
+  "identity": "DddTemplate.Solution",
+  "version": "2.0.0",
+  "name": "DDD Layered Solution",
+  "shortName": "ddd-sln",
+  "sourceName": "DddTemplate",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "symbols": {
+    "host": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "Presentation/host layer project type",
+      "defaultValue": "api",
+      "choices": [
+        {
+          "choice": "api",
+          "description": "ASP.NET Core Web API (.Api)"
+        },
+        {
+          "choice": "blazor",
+          "description": "Blazor Interactive Server (.Web)"
+        }
+      ]
+    },
+    "IsApiHost": {
+      "type": "computed",
+      "value": "(host == \"api\")"
+    },
+    "IsBlazorHost": {
+      "type": "computed",
+      "value": "(host == \"blazor\")"
+    },
+    "db": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "Entity Framework Core database provider",
+      "defaultValue": "sqlite",
+      "choices": [
+        {
+          "choice": "sqlite",
+          "description": "SQLite"
+        },
+        {
+          "choice": "postgres",
+          "description": "PostgreSQL (Npgsql)"
+        }
+      ]
+    },
+    "IsSqlite": {
+      "type": "computed",
+      "value": "(db == \"sqlite\")"
+    },
+    "IsPostgres": {
+      "type": "computed",
+      "value": "(db == \"postgres\")"
+    },
+    "includeE2e": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "Include TypeScript Playwright E2E test suite (auto = included for Blazor)",
+      "defaultValue": "auto",
+      "choices": [
+        {
+          "choice": "auto",
+          "description": "Include for Blazor host, omit for API host"
+        },
+        {
+          "choice": "true",
+          "description": "Always include Playwright E2E tests"
+        },
+        {
+          "choice": "false",
+          "description": "Omit Playwright E2E tests"
+        }
+      ]
+    },
+    "IncludeE2e": {
+      "type": "computed",
+      "value": "(includeE2e == \"true\" || (includeE2e == \"auto\" && IsBlazorHost))"
+    },
+    "includeAgentDocs": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Include AGENTS.md and agent skills sync script",
+      "defaultValue": "true"
+    },
+    "httpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 5001,
+        "high": 5300
+      },
+      "replaces": "5200"
+    },
+    "httpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 7001,
+        "high": 7300
+      },
+      "replaces": "7200"
+    },
+    "userSecretsId": {
+      "type": "generated",
+      "generator": "guid",
+      "parameters": {
+        "format": "D"
+      },
+      "replaces": "00000000-0000-0000-0000-000000000000"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            ".git/**",
+            ".idea/**",
+            ".vs/**",
+            "**/bin/**",
+            "**/obj/**",
+            "**/node_modules/**",
+            "**/playwright-report/**",
+            "**/test-results/**",
+            "TestResults/**",
+            "**/.DS_Store",
+            ".claude/**",
+            "Library/**",
+            "TEMPLATE_README.md"
+          ]
+        },
+        {
+          "condition": "(!IsApiHost)",
+          "exclude": [
+            "src/DddTemplate.Api/**"
+          ]
+        },
+        {
+          "condition": "(!IsBlazorHost)",
+          "exclude": [
+            "src/DddTemplate.Web/**",
+            "tests/DddTemplate.IntegrationTests/Architecture/WebLayeringTests.cs",
+            "tests/DddTemplate.IntegrationTests/Api/ApiTransportTests.cs",
+            "tests/DddTemplate.IntegrationTests/Infrastructure/Api/StubHttpMessageHandler.cs"
+          ]
+        },
+        {
+          "condition": "(!IncludeE2e)",
+          "exclude": [
+            "tests/e2e/**"
+          ]
+        },
+        {
+          "condition": "(!includeAgentDocs)",
+          "exclude": [
+            "AGENTS.md",
+            "scripts/sync-skills.sh"
+          ]
+        }
+      ]
+    }
+  ],
+  "primaryOutputs": [
+    {
+      "condition": "(includeAgentDocs)",
+      "path": "scripts/sync-skills.sh"
+    }
+  ],
+  "postActions": [
+    {
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
+      "condition": "(includeAgentDocs)",
+      "description": "Install agent skills into .agents/skills/",
+      "continueOnError": true,
+      "args": {
+        "executable": "bash",
+        "args": "scripts/sync-skills.sh"
+      },
+      "manualInstructions": [
+        {
+          "text": "Run 'bash scripts/sync-skills.sh' to install or update agent skills."
+        }
+      ]
+    }
+  ]
+}

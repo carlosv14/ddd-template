@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <!--#if (IsPostgres)-->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!--#endif-->
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.core" />
+    <PackageReference Include="xunit.v3.runner.inproc.console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DddTemplate.Domain.Shared\DddTemplate.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.Domain\DddTemplate.Domain.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.Application\DddTemplate.Application.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.EntityFrameworkCore\DddTemplate.EntityFrameworkCore.csproj" />
+    <!--#if (IsApiHost)-->
+    <ProjectReference Include="..\..\src\DddTemplate.Api\DddTemplate.Api.csproj" />
+    <!--#endif-->
+    <!--#if (IsBlazorHost)-->
+    <ProjectReference Include="..\..\src\DddTemplate.Web\DddTemplate.Web.csproj" />
+    <!--#endif-->
+  </ItemGroup>
+</Project>

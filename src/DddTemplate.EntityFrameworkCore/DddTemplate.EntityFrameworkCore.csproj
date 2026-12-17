@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <!--#if (IsSqlite)-->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!--#endif-->
+    <!--#if (IsPostgres)-->
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!--#endif-->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain\DddTemplate.Domain.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain.Shared\DddTemplate.Domain.Shared.csproj" />
+  </ItemGroup>
+</Project>

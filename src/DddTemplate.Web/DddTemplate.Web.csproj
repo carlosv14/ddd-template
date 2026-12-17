@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>00000000-0000-0000-0000-000000000000</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DddTemplate.Application\DddTemplate.Application.csproj" />
+    <ProjectReference Include="..\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
+    <ProjectReference Include="..\DddTemplate.EntityFrameworkCore\DddTemplate.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain\DddTemplate.Domain.csproj" />
+    <ProjectReference Include="..\DddTemplate.Domain.Shared\DddTemplate.Domain.Shared.csproj" />
+  </ItemGroup>
+</Project>

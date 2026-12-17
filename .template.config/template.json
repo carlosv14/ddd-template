@@ -11,7 +11,7 @@
     "PWA"
   ],
   "identity": "DddTemplate.Solution",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "name": "DDD Layered Solution",
   "shortName": "ddd-sln",
   "sourceName": "DddTemplate",
@@ -286,6 +286,8 @@
             ".local/**",
             ".nuget/**",
             "**/.nuget/**",
+            ".op/**",
+            "**/.op/**",
             "src/DddTemplate.AppHost/.data/**",
             "TEMPLATE_README.md",
             "CHANGELOG.md",

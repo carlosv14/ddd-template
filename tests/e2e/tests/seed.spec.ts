@@ -13,7 +13,7 @@ test('seed', async ({ page }) => {
 //#endif
 //#if (IsApiHost)
 test('seed', async ({ request }) => {
-  const response = await request.get('/health');
+  const response = await request.get('/health/ready');
   expect(response.ok()).toBeTruthy();
   await expect(response.text()).resolves.toBe('Healthy');
 });

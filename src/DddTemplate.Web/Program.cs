@@ -1,11 +1,10 @@
 using DddTemplate.Application.DependencyInjection;
-using DddTemplate.EntityFrameworkCore;
+using DddTemplate.AspNetCore.DependencyInjection;
 using DddTemplate.EntityFrameworkCore.DependencyInjection;
+using DddTemplate.ServiceDefaults;
 using DddTemplate.Web.Api;
 using DddTemplate.Web.ApiClients;
 using DddTemplate.Web.Components;
-using DddTemplate.Web.Hosting;
-using Microsoft.AspNetCore.HttpOverrides;
 
 namespace DddTemplate.Web;
 
@@ -15,41 +14,37 @@ public sealed class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddProblemDetails();
-        builder.Services.AddExceptionHandler<UniqueConstraintViolationExceptionHandler>();
+        builder.AddServiceDefaults();
+        builder.Services.AddApiErrorHandling();
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 
         builder.Services.AddApplication();
         builder.Services.AddEntityFrameworkCore(builder.Configuration);
-        builder.Services.AddHostedService<DatabaseInitializationHostedService>();
-        builder.Services.AddHealthChecks()
-            .AddDbContextCheck<AppDbContext>();
+        builder.Services.AddDatabaseHosting();
         builder.Services.AddApiClients(builder.Configuration);
-
-        // Runs behind a TLS-terminating reverse proxy (e.g. Caddy) in production: trust its
-        // X-Forwarded-For/Proto so HSTS, HTTPS redirection, and the client IP see the original request. The host
-        // port must only be reachable through the proxy, since any caller could otherwise set these headers.
-        builder.Services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
 
         var app = builder.Build();
 
+        // Trusts X-Forwarded-For/Proto only from the proxies configured under ForwardedHeaders (loopback by default).
         app.UseForwardedHeaders();
+
+        // /api answers every failure with ProblemDetails in every environment; pages get the /Error page.
+        app.UseWhen(
+            static context => IsApiRequest(context),
+            static api => api.UseExceptionHandler());
 
         if (!app.Environment.IsDevelopment())
         {
-            app.UseExceptionHandler("/Error", createScopeForErrors: true);
+            app.UseWhen(
+                static context => !IsApiRequest(context),
+                static pages => pages.UseExceptionHandler("/Error", createScopeForErrors: true));
             app.UseHsts();
         }
 
         app.UseWhen(
-            context => !context.Request.Path.StartsWithSegments("/api"),
-            branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+            static context => !IsApiRequest(context),
+            static pages => pages.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
         app.UseRouting();
         app.UseHttpsRedirection();
         app.UseAntiforgery();
@@ -59,8 +54,10 @@ public sealed class Program
             .AddInteractiveServerRenderMode();
 
         app.MapApi();
-        app.MapHealthChecks("/health");
+        app.MapDefaultEndpoints();
 
         app.Run();
     }
+
+    private static bool IsApiRequest(HttpContext context) => context.Request.Path.StartsWithSegments("/api");
 }

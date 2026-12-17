@@ -9,14 +9,15 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\DddTemplate.Application\DddTemplate.Application.csproj" />
     <ProjectReference Include="..\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
+    <ProjectReference Include="..\DddTemplate.AspNetCore\DddTemplate.AspNetCore.csproj" />
     <ProjectReference Include="..\DddTemplate.EntityFrameworkCore\DddTemplate.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\DddTemplate.Domain\DddTemplate.Domain.csproj" />
     <ProjectReference Include="..\DddTemplate.Domain.Shared\DddTemplate.Domain.Shared.csproj" />
+    <ProjectReference Include="..\DddTemplate.ServiceDefaults\DddTemplate.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

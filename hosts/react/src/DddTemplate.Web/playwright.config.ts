@@ -1,9 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The suite drives the real stack: the API on a throwaway database (e2e/start-api.mjs), and the Vite dev
-// server proxying /api to it. Both ports sit outside the range the template assigns to launch profiles.
-const apiUrl = "http://127.0.0.1:4175";
-const webUrl = "http://127.0.0.1:4174";
+// The suite drives the app as it is deployed: the production build served by the API on a throwaway database
+// (e2e/start-api.mjs). The port sits outside the range the template assigns to launch profiles.
+const appUrl = "http://127.0.0.1:4175";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,7 +12,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: webUrl,
+    baseURL: appUrl,
     trace: "on-first-retry",
   },
 //#if (IsPwa)
@@ -37,20 +36,14 @@ export default defineConfig({
     },
   ],
 //#endif
-  webServer: [
-    {
-      command: "node e2e/start-api.mjs",
-      url: `${apiUrl}/health`,
-      env: { E2E_API_URL: apiUrl },
-      reuseExistingServer: false,
-      timeout: 180_000,
-    },
-    {
-      command: "npx vite --host 127.0.0.1 --port 4174 --strictPort",
-      url: webUrl,
-      env: { VITE_API_PROXY_TARGET: apiUrl },
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
-  ],
+  webServer: {
+    command: "node e2e/start-api.mjs",
+    // The app shell answers only once the build is served and the database is migrated.
+    url: `${appUrl}/`,
+    env: { E2E_APP_URL: appUrl },
+    reuseExistingServer: false,
+    // Stop the API gracefully so start-api.mjs removes the build and the throwaway database.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
+    timeout: 240_000,
+  },
 });

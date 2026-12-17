@@ -13,6 +13,9 @@ TestResults/
 *.db-wal
 .DS_Store
 
+## Aspire AppHost local data (SQLite database)
+src/*.AppHost/.data/
+
 ## Playwright / Node
 node_modules/
 dist/

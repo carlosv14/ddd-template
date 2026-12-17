@@ -27,7 +27,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `dotnet run --project ${hostProject} --no-launch-profile --urls ${baseURL}`,
-    url: `${baseURL}/health`,
+    url: `${baseURL}/health/ready`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {

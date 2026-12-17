@@ -1,6 +1,10 @@
 using DddTemplate.EntityFrameworkCore;
 using DddTemplate.EntityFrameworkCore.DependencyInjection;
+using DddTemplate.EntityFrameworkCore.Extensions;
 using DddTemplate.IntegrationTests.Infrastructure.Common;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -28,11 +32,17 @@ public sealed class DataFixture : IAsyncLifetime
 
         var services = new ServiceCollection();
         services.AddEntityFrameworkCore(configuration);
+        services.AddDbContext<ProbeDbContext>(options => options.UseConfiguredDatabase(_database.ConnectionString));
         _serviceProvider = services.BuildServiceProvider();
 
         await using var scope = _serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await TestDatabase.InitializeSchemaAsync(dbContext);
+
+        // CreateTablesAsync skips the "database already has tables" check that EnsureCreatedAsync makes, so the
+        // probe tables join the ones AppDbContext created.
+        var probeDbContext = scope.ServiceProvider.GetRequiredService<ProbeDbContext>();
+        await probeDbContext.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
 
     public async ValueTask DisposeAsync()

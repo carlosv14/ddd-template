@@ -10,7 +10,7 @@ namespace DddTemplate.IntegrationTests.Data;
 
 /// <summary>
 /// Drives real constraint failures through the configured provider, so the error codes that
-/// <see cref="AppDbContext.SaveChangesAsync(CancellationToken)"/> translates into
+/// <see cref="DomainDbContext"/>'s <c>SaveChanges</c> overloads translate into
 /// <c>UniqueConstraintViolationException</c> are checked against the database rather than assumed.
 /// </summary>
 [Collection(DataCollection.Name)]

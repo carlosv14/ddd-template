@@ -1,0 +1,97 @@
+# Verifies the template: the Definition of Done on the raw repository and on every generated combination.
+# Each target is one job running eng/verify-template.sh, the same script used locally, so CI cannot drift
+# from a local run. The combination list lives only in that script (`--list-json` feeds the matrix).
+name: Template
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  targets:
+    name: List targets
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: list
+        run: echo "targets=$(bash eng/verify-template.sh --list-json)" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: ${{ matrix.target }}
+    needs: targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The SDK comes from global.json when it pins one; otherwise from the target framework.
+      - id: sdk
+        name: Resolve the .NET SDK
+        run: |
+          if node -e 'process.exit(require("./global.json").sdk?.version ? 0 : 1)'; then
+            echo "global-json=true" >> "$GITHUB_OUTPUT"
+          else
+            framework="$(sed -n 's:.*<TargetFramework>net\([0-9]*\.[0-9]*\)</TargetFramework>.*:\1:p' Directory.Build.props | head -n 1)"
+            echo "version=${framework}.x" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@v5
+        if: steps.sdk.outputs.global-json == 'true'
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-dotnet@v5
+        if: steps.sdk.outputs.global-json != 'true'
+        with:
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "**/package-lock*.json"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', 'NuGet.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('**/package-lock*.json', 'tests/e2e/package.json') }}
+          restore-keys: playwright-${{ runner.os }}-
+
+      - name: Verify ${{ matrix.target }}
+        run: bash eng/verify-template.sh --work-dir "$RUNNER_TEMP/template-verify" "${{ matrix.target }}"
+
+      - name: Upload Playwright reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.target }}
+          path: ${{ runner.temp }}/template-verify/**/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

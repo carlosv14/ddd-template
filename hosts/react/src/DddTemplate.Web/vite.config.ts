@@ -40,7 +40,7 @@ export default defineConfig({
         // Precache the app shell, icons, and self-hosted fonts so the installed app opens offline.
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Server routes are never the SPA: let them reach the API instead of the cached index.html.
-        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/health$/, /^\/openapi\//],
+        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/health(\/|$)/, /^\/openapi(\/|$)/],
       },
     }),
 //#endif

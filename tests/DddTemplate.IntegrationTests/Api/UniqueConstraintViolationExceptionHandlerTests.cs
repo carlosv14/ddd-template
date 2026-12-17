@@ -1,10 +1,6 @@
 using System.Text.Json;
+using DddTemplate.AspNetCore.ExceptionHandling;
 using DddTemplate.Domain;
-#if (IsBlazorHost)
-using DddTemplate.Web.Api;
-#else
-using DddTemplate.Api.Extensions;
-#endif
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

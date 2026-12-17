@@ -51,6 +51,8 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Da
 <!--#endif-->
 
 In production or containers, provide it via the `ConnectionStrings__DefaultConnection` environment variable.
+
+The host applies pending EF Core migrations at startup, so a deployed instance needs no separate migration step.
 <!--#if (IsBlazorHost)-->
 
 ### Configuration (API Base Address)

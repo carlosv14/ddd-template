@@ -1,4 +1,5 @@
 using DddTemplate.Api.Extensions;
+using DddTemplate.Api.Hosting;
 using DddTemplate.Application.DependencyInjection;
 using DddTemplate.EntityFrameworkCore;
 using DddTemplate.EntityFrameworkCore.DependencyInjection;
@@ -16,6 +17,7 @@ public sealed class Program
         builder.Services.AddOpenApi();
         builder.Services.AddApplication();
         builder.Services.AddEntityFrameworkCore(builder.Configuration);
+        builder.Services.AddHostedService<DatabaseInitializationHostedService>();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<AppDbContext>();
 

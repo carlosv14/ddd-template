@@ -50,6 +50,12 @@ The codebase follows Domain-Driven Design (DDD) layered architecture. Dependenci
 - **Naming**: snake_case table and column names are applied automatically; write mappings with C# names.
 <!--#endif-->
 - **Migrations**: Schema changes go through `dotnet tool restore` and then `dotnet ef migrations add <Name> --project src/DddTemplate.EntityFrameworkCore --startup-project src/<host project>`. Migration files are generated; regenerate them instead of hand-editing.
+<!--#if (IsSqlite)-->
+- **Startup migration**: The host applies pending migrations before it serves requests (`Hosting/DatabaseInitializationHostedService.cs`), creating the SQLite file's directory first (`Hosting/SqliteDatabasePathResolver.cs`), so a fresh deployment or volume needs no separate migration step. A model change without a migration stops startup: add the migration rather than working around it.
+<!--#endif-->
+<!--#if (IsPostgres)-->
+- **Startup migration**: The host applies pending migrations before it serves requests (`Hosting/DatabaseInitializationHostedService.cs`), so a fresh deployment needs no separate migration step. A model change without a migration stops startup: add the migration rather than working around it.
+<!--#endif-->
 
 ## Errors and Results
 

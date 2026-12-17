@@ -4,6 +4,7 @@ using DddTemplate.EntityFrameworkCore.DependencyInjection;
 using DddTemplate.Web.Api;
 using DddTemplate.Web.ApiClients;
 using DddTemplate.Web.Components;
+using DddTemplate.Web.Hosting;
 
 namespace DddTemplate.Web;
 
@@ -20,6 +21,7 @@ public sealed class Program
 
         builder.Services.AddApplication();
         builder.Services.AddEntityFrameworkCore(builder.Configuration);
+        builder.Services.AddHostedService<DatabaseInitializationHostedService>();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<AppDbContext>();
         builder.Services.AddApiClients(builder.Configuration);

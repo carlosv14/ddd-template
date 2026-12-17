@@ -154,6 +154,14 @@
           ]
         },
         {
+          "condition": "(!IsSqlite)",
+          "exclude": [
+            "src/DddTemplate.Api/Hosting/SqliteDatabasePathResolver.cs",
+            "src/DddTemplate.Web/Hosting/SqliteDatabasePathResolver.cs",
+            "tests/DddTemplate.IntegrationTests/Api/DatabaseInitializationTests.cs"
+          ]
+        },
+        {
           "condition": "(!IsBlazorHost)",
           "exclude": [
             "src/DddTemplate.Web/**",

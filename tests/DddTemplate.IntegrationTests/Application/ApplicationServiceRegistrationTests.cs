@@ -8,10 +8,12 @@ namespace DddTemplate.IntegrationTests.Application;
 [Collection(ApplicationCollection.Name)]
 public sealed class ApplicationServiceRegistrationTests : IAsyncDisposable
 {
+    private readonly ApplicationFixture _fixture;
     private readonly AsyncServiceScope _scope;
 
     public ApplicationServiceRegistrationTests(ApplicationFixture fixture)
     {
+        _fixture = fixture;
         _scope = fixture.Services.CreateAsyncScope();
     }
 
@@ -23,6 +25,15 @@ public sealed class ApplicationServiceRegistrationTests : IAsyncDisposable
         var written = await unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, written);
+    }
+
+    [Fact]
+    public void ApplicationServicesReadTheFixtureClock()
+    {
+        var timeProvider = _scope.ServiceProvider.GetRequiredService<TimeProvider>();
+
+        Assert.Same(_fixture.Clock, timeProvider);
+        Assert.Equal(ApplicationFixture.UtcNow, timeProvider.GetUtcNow());
     }
 
     public ValueTask DisposeAsync() => _scope.DisposeAsync();

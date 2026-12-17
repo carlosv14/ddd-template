@@ -6,10 +6,12 @@
     "DDD",
     "Web",
     "API",
-    "Blazor"
+    "Blazor",
+    "React",
+    "PWA"
   ],
   "identity": "DddTemplate.Solution",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "DDD Layered Solution",
   "shortName": "ddd-sln",
   "sourceName": "DddTemplate",
@@ -32,6 +34,10 @@
         {
           "choice": "blazor",
           "description": "Blazor Interactive Server (.Web)"
+        },
+        {
+          "choice": "react",
+          "description": "ASP.NET Core Web API (.Api) serving a React PWA (.Web), with Docker deployment files"
         }
       ]
     },
@@ -42,6 +48,14 @@
     "IsBlazorHost": {
       "type": "computed",
       "value": "(host == \"blazor\")"
+    },
+    "IsReactHost": {
+      "type": "computed",
+      "value": "(host == \"react\")"
+    },
+    "IsApiProject": {
+      "type": "computed",
+      "value": "(host == \"api\" || host == \"react\")"
     },
     "db": {
       "type": "parameter",
@@ -70,12 +84,12 @@
     "includeE2e": {
       "type": "parameter",
       "datatype": "choice",
-      "description": "Include TypeScript Playwright E2E test suite (auto = included for Blazor)",
+      "description": "Include the TypeScript Playwright E2E suite in tests/e2e (auto = included for Blazor). The react host always ships its own WebKit suite in the web project instead.",
       "defaultValue": "auto",
       "choices": [
         {
           "choice": "auto",
-          "description": "Include for Blazor host, omit for API host"
+          "description": "Include for Blazor host, omit for API and React hosts"
         },
         {
           "choice": "true",
@@ -89,7 +103,7 @@
     },
     "IncludeE2e": {
       "type": "computed",
-      "value": "(includeE2e == \"true\" || (includeE2e == \"auto\" && IsBlazorHost))"
+      "value": "(!IsReactHost && (includeE2e == \"true\" || (includeE2e == \"auto\" && IsBlazorHost)))"
     },
     "includeAgentDocs": {
       "type": "parameter",
@@ -124,6 +138,32 @@
       "replaces": "00000000-0000-0000-0000-000000000000"
     }
   },
+  "SpecialCustomOperations": {
+    "**/.env.example": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": [
+              "#if"
+            ],
+            "else": [
+              "#else"
+            ],
+            "elseif": [
+              "#elseif"
+            ],
+            "endif": [
+              "#endif"
+            ],
+            "evaluator": "C++",
+            "wholeLine": true,
+            "trimWhitespace": true
+          }
+        }
+      ]
+    }
+  },
   "sources": [
     {
       "modifiers": [
@@ -135,17 +175,23 @@
             "**/bin/**",
             "**/obj/**",
             "**/node_modules/**",
+            "**/dist/**",
             "**/playwright-report/**",
             "**/test-results/**",
             "TestResults/**",
             "**/.DS_Store",
             ".claude/**",
             "Library/**",
-            "TEMPLATE_README.md"
+            ".local/**",
+            ".nuget/**",
+            "**/.nuget/**",
+            "TEMPLATE_README.md",
+            "CHANGELOG.md",
+            "hosts/**"
           ]
         },
         {
-          "condition": "(!IsApiHost)",
+          "condition": "(!IsApiProject)",
           "exclude": [
             "src/DddTemplate.Api/**"
           ]
@@ -160,6 +206,21 @@
           ]
         },
         {
+          "condition": "(!IsReactHost)",
+          "exclude": [
+            "src/DddTemplate.Api/Extensions/SpaFallbackExtensions.cs",
+            "tests/DddTemplate.IntegrationTests/Api/SpaFallbackTests.cs"
+          ]
+        },
+        {
+          "condition": "(!IsSqlite)",
+          "exclude": [
+            "src/DddTemplate.Api/Hosting/SqliteDatabasePathResolver.cs",
+            "src/DddTemplate.Web/Hosting/SqliteDatabasePathResolver.cs",
+            "tests/DddTemplate.IntegrationTests/Api/DatabaseInitializationTests.cs"
+          ]
+        },
+        {
           "condition": "(!IncludeE2e)",
           "exclude": [
             "tests/e2e/**"
@@ -170,6 +231,27 @@
           "exclude": [
             "AGENTS.md",
             "scripts/sync-skills.sh"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "./hosts/react/",
+      "target": "./",
+      "condition": "(IsReactHost)",
+      "modifiers": [
+        {
+          "exclude": [
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/playwright-report/**",
+            "**/test-results/**",
+            "**/.DS_Store"
+          ]
+        },
+        {
+          "copyOnly": [
+            "**/*.png"
           ]
         }
       ]

@@ -15,11 +15,12 @@ TestResults/
 
 ## Playwright / Node
 node_modules/
+dist/
 playwright-report/
 test-results/
 blob-report/
 
-## Local machine artifacts (never part of the template)
+## Local machine artifacts
 .nuget/
 .local/
 Library/

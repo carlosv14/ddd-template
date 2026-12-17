@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DddTemplate.EntityFrameworkCore.Repositories;
 
-internal abstract class EfRepositoryBase<TAggregate, TId>(AppDbContext dbContext)
-    where TAggregate : AggregateRoot<TId>
-    where TId : notnull
+internal abstract class EfRepositoryBase<TAggregate>(AppDbContext dbContext)
+    where TAggregate : AggregateRoot
 {
     protected AppDbContext DbContext { get; } = dbContext;
 
@@ -20,7 +19,7 @@ internal abstract class EfRepositoryBase<TAggregate, TId>(AppDbContext dbContext
     /// Use <see cref="Query"/> with <c>Include</c> when loading child collections.
     /// </summary>
     protected Task<TAggregate?> FindByIdAsync(
-        TId id,
+        Guid id,
         CancellationToken cancellationToken = default) =>
         Set.FindAsync([id], cancellationToken).AsTask();
 

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>11111111-1111-1111-1111-111111111111</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <!--#if (IsReactHost)-->
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <!--#endif-->
+    <!--#if (IsPostgres)-->
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!--#endif-->
+  </ItemGroup>
+</Project>

@@ -10,15 +10,19 @@
     <Project Path="src/DddTemplate.Application.Contracts/DddTemplate.Application.Contracts.csproj" />
     <Project Path="src/DddTemplate.Application/DddTemplate.Application.csproj" />
     <Project Path="src/DddTemplate.EntityFrameworkCore/DddTemplate.EntityFrameworkCore.csproj" />
+    <Project Path="src/DddTemplate.ServiceDefaults/DddTemplate.ServiceDefaults.csproj" />
+    <Project Path="src/DddTemplate.AspNetCore/DddTemplate.AspNetCore.csproj" />
     <!--#if (IsApiProject)-->
     <Project Path="src/DddTemplate.Api/DddTemplate.Api.csproj" />
     <!--#endif-->
     <!--#if (IsBlazorHost)-->
     <Project Path="src/DddTemplate.Web/DddTemplate.Web.csproj" />
     <!--#endif-->
+    <Project Path="src/DddTemplate.AppHost/DddTemplate.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DddTemplate.UnitTests/DddTemplate.UnitTests.csproj" />
     <Project Path="tests/DddTemplate.IntegrationTests/DddTemplate.IntegrationTests.csproj" />
+    <Project Path="tests/DddTemplate.AppHostTests/DddTemplate.AppHostTests.csproj" />
   </Folder>
 </Solution>

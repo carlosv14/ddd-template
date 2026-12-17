@@ -1,4 +1,5 @@
 using DddTemplate.Domain;
+using DddTemplate.EntityFrameworkCore.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,15 +22,7 @@ public static class EntityFrameworkCoreServiceCollectionExtensions
                 $"or the environment variable ConnectionStrings__{connectionStringName}.");
         }
 
-        services.AddDbContext<AppDbContext>(options =>
-        {
-#if (IsPostgres)
-            options.UseNpgsql(connectionString)
-                .UseSnakeCaseNamingConvention();
-#else
-            options.UseSqlite(connectionString);
-#endif
-        });
+        services.AddDbContext<AppDbContext>(options => options.UseConfiguredDatabase(connectionString));
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 

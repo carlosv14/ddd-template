@@ -1,9 +1,10 @@
+#if (IsReactHost)
 using DddTemplate.Api.Extensions;
-using DddTemplate.Api.Hosting;
+#endif
 using DddTemplate.Application.DependencyInjection;
-using DddTemplate.EntityFrameworkCore;
+using DddTemplate.AspNetCore.DependencyInjection;
 using DddTemplate.EntityFrameworkCore.DependencyInjection;
-using Microsoft.AspNetCore.HttpOverrides;
+using DddTemplate.ServiceDefaults;
 
 namespace DddTemplate.Api;
 
@@ -13,27 +14,16 @@ public sealed class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddProblemDetails();
-        builder.Services.AddExceptionHandler<UniqueConstraintViolationExceptionHandler>();
+        builder.AddServiceDefaults();
+        builder.Services.AddApiErrorHandling();
         builder.Services.AddOpenApi();
         builder.Services.AddApplication();
         builder.Services.AddEntityFrameworkCore(builder.Configuration);
-        builder.Services.AddHostedService<DatabaseInitializationHostedService>();
-        builder.Services.AddHealthChecks()
-            .AddDbContextCheck<AppDbContext>();
-
-        // Runs behind a TLS-terminating reverse proxy (e.g. Caddy) in production: trust its
-        // X-Forwarded-For/Proto so the request scheme and client IP are the original ones. The host
-        // port must only be reachable through the proxy, since any caller could otherwise set these headers.
-        builder.Services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
+        builder.Services.AddDatabaseHosting();
 
         var app = builder.Build();
 
+        // Trusts X-Forwarded-For/Proto only from the proxies configured under ForwardedHeaders (loopback by default).
         app.UseForwardedHeaders();
         app.UseExceptionHandler();
 #if (IsReactHost)
@@ -45,7 +35,7 @@ public sealed class Program
             app.MapOpenApi();
         }
 
-        app.MapHealthChecks("/health");
+        app.MapDefaultEndpoints();
 #if (IsReactHost)
         app.MapSpaFallback();
 #endif

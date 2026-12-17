@@ -1,4 +1,4 @@
-using DddTemplate.Domain.Shared.Common;
+using DddTemplate.Application.Contracts.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace DddTemplate.EntityFrameworkCore.Extensions;

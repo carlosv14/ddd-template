@@ -17,6 +17,8 @@ COPY src/DddTemplate.Domain/DddTemplate.Domain.csproj src/DddTemplate.Domain/
 COPY src/DddTemplate.Application.Contracts/DddTemplate.Application.Contracts.csproj src/DddTemplate.Application.Contracts/
 COPY src/DddTemplate.Application/DddTemplate.Application.csproj src/DddTemplate.Application/
 COPY src/DddTemplate.EntityFrameworkCore/DddTemplate.EntityFrameworkCore.csproj src/DddTemplate.EntityFrameworkCore/
+COPY src/DddTemplate.ServiceDefaults/DddTemplate.ServiceDefaults.csproj src/DddTemplate.ServiceDefaults/
+COPY src/DddTemplate.AspNetCore/DddTemplate.AspNetCore.csproj src/DddTemplate.AspNetCore/
 COPY src/DddTemplate.Api/DddTemplate.Api.csproj src/DddTemplate.Api/
 
 RUN dotnet restore src/DddTemplate.Api/DddTemplate.Api.csproj
@@ -26,6 +28,8 @@ COPY src/DddTemplate.Domain/ src/DddTemplate.Domain/
 COPY src/DddTemplate.Application.Contracts/ src/DddTemplate.Application.Contracts/
 COPY src/DddTemplate.Application/ src/DddTemplate.Application/
 COPY src/DddTemplate.EntityFrameworkCore/ src/DddTemplate.EntityFrameworkCore/
+COPY src/DddTemplate.ServiceDefaults/ src/DddTemplate.ServiceDefaults/
+COPY src/DddTemplate.AspNetCore/ src/DddTemplate.AspNetCore/
 COPY src/DddTemplate.Api/ src/DddTemplate.Api/
 
 RUN dotnet publish src/DddTemplate.Api/DddTemplate.Api.csproj \
@@ -62,7 +66,8 @@ VOLUME ["/data"]
 #endif
 USER $APP_UID
 
+# Liveness only: the image cannot know its deployment's dependencies; docker-compose.yml checks readiness.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["curl", "-fsS", "http://127.0.0.1:8080/health"]
+    CMD ["curl", "-fsS", "http://127.0.0.1:8080/health/live"]
 
 ENTRYPOINT ["dotnet", "DddTemplate.Api.dll"]

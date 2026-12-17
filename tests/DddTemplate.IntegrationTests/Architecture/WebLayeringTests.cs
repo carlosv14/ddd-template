@@ -15,7 +15,7 @@ namespace DddTemplate.IntegrationTests.Architecture;
 /// </summary>
 public sealed class WebLayeringTests
 {
-    private static readonly Assembly DomainAssembly = typeof(Entity<>).Assembly;
+    private static readonly Assembly DomainAssembly = typeof(Entity).Assembly;
     private static readonly Assembly ApplicationContractsAssembly =
         Assembly.Load($"{GetSolutionPrefix()}.Application.Contracts");
     private static readonly Assembly ApplicationAssembly =

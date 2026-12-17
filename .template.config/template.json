@@ -11,7 +11,7 @@
     "PWA"
   ],
   "identity": "DddTemplate.Solution",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "name": "DDD Layered Solution",
   "shortName": "ddd-sln",
   "sourceName": "DddTemplate",
@@ -139,6 +139,68 @@
       },
       "replaces": "7200"
     },
+    "appHostHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 15000,
+        "high": 15300
+      },
+      "replaces": "15281"
+    },
+    "appHostHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 17000,
+        "high": 17300
+      },
+      "replaces": "17281"
+    },
+    "appHostOtlpHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 19000,
+        "high": 19300
+      },
+      "replaces": "19281"
+    },
+    "appHostResourceHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 20000,
+        "high": 20300
+      },
+      "replaces": "20281"
+    },
+    "appHostOtlpHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 21000,
+        "high": 21300
+      },
+      "replaces": "21281"
+    },
+    "appHostResourceHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 22000,
+        "high": 22300
+      },
+      "replaces": "22281"
+    },
+    "appHostUserSecretsId": {
+      "type": "generated",
+      "generator": "guid",
+      "parameters": {
+        "format": "D"
+      },
+      "replaces": "11111111-1111-1111-1111-111111111111"
+    },
     "userSecretsId": {
       "type": "generated",
       "generator": "guid",
@@ -146,6 +208,32 @@
         "format": "D"
       },
       "replaces": "00000000-0000-0000-0000-000000000000"
+    },
+    "appHostProjectClass": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "appHostProjectClass",
+      "replaces": "DddTemplate_AppHost",
+      "description": "The Projects.* class Aspire generates for the AppHost: the project name with every non-identifier character (such as the dots in Contoso.Orders) turned into an underscore."
+    }
+  },
+  "forms": {
+    "identifierCharacters": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_]",
+      "replacement": "_"
+    },
+    "appHostSuffix": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1_AppHost"
+    },
+    "appHostProjectClass": {
+      "identifier": "chain",
+      "steps": [
+        "identifierCharacters",
+        "appHostSuffix"
+      ]
     }
   },
   "SpecialCustomOperations": {
@@ -179,7 +267,10 @@
       "modifiers": [
         {
           "exclude": [
+            ".git",
             ".git/**",
+            ".github/**",
+            "eng/**",
             ".idea/**",
             ".vs/**",
             "**/bin/**",
@@ -195,6 +286,7 @@
             ".local/**",
             ".nuget/**",
             "**/.nuget/**",
+            "src/DddTemplate.AppHost/.data/**",
             "TEMPLATE_README.md",
             "CHANGELOG.md",
             "hosts/**"
@@ -225,8 +317,7 @@
         {
           "condition": "(!IsSqlite)",
           "exclude": [
-            "src/DddTemplate.Api/Hosting/SqliteDatabasePathResolver.cs",
-            "src/DddTemplate.Web/Hosting/SqliteDatabasePathResolver.cs",
+            "src/DddTemplate.AspNetCore/Hosting/SqliteDatabasePathResolver.cs",
             "tests/DddTemplate.IntegrationTests/Api/DatabaseInitializationTests.cs"
           ]
         },

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
+using DddTemplate.Application.Contracts.Common;
 using DddTemplate.Application.DependencyInjection;
 using DddTemplate.Domain.Primitives;
 using DddTemplate.Domain.Shared.Common;
@@ -17,7 +18,7 @@ public sealed class LayeringTests
     private static readonly string SolutionPrefix = GetSolutionPrefix();
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly Assembly DomainAssembly = typeof(Entity<>).Assembly;
+    private static readonly Assembly DomainAssembly = typeof(Entity).Assembly;
     private static readonly Assembly ApplicationContractsAssembly =
         Assembly.Load($"{SolutionPrefix}.Application.Contracts");
     private static readonly Assembly ApplicationAssembly =
@@ -70,6 +71,32 @@ public sealed class LayeringTests
     }
 
     [Fact]
+    public void ServiceDefaultsDependsOnNoSolutionProject()
+    {
+        Assert.Empty(ProjectReferences($"{SolutionPrefix}.ServiceDefaults"));
+    }
+
+    [Fact]
+    public void AppHostDependsOnNoSolutionProject()
+    {
+        // The AppHost registers the host by path (AddDotnetProject), so it never compiles against a layer.
+        Assert.Empty(ProjectReferences($"{SolutionPrefix}.AppHost"));
+    }
+
+    [Fact]
+    public void AspNetCoreDependsOnDomainEntityFrameworkCoreAndServiceDefaults()
+    {
+        Assert.Equal(
+            [
+                $"{SolutionPrefix}.Domain",
+                $"{SolutionPrefix}.Domain.Shared",
+                $"{SolutionPrefix}.EntityFrameworkCore",
+                $"{SolutionPrefix}.ServiceDefaults"
+            ],
+            ProjectReferences($"{SolutionPrefix}.AspNetCore"));
+    }
+
+    [Fact]
     public void HostDependsOnEveryLayerBeneathIt()
     {
 #if (IsBlazorHost)
@@ -83,6 +110,8 @@ public sealed class LayeringTests
         Assert.Contains($"{SolutionPrefix}.Application.Contracts", references);
         Assert.Contains($"{SolutionPrefix}.Application", references);
         Assert.Contains($"{SolutionPrefix}.EntityFrameworkCore", references);
+        Assert.Contains($"{SolutionPrefix}.AspNetCore", references);
+        Assert.Contains($"{SolutionPrefix}.ServiceDefaults", references);
     }
 
     [Fact]
@@ -112,10 +141,30 @@ public sealed class LayeringTests
     }
 
     [Fact]
+    public void DomainAndApplicationAssembliesReferenceNeitherAspNetCoreNorOpenTelemetry()
+    {
+        foreach (var assembly in new[] { DomainAssembly, ApplicationAssembly })
+        {
+            AssertDoesNotReference(assembly, "Microsoft.AspNetCore", "OpenTelemetry");
+        }
+    }
+
+    [Fact]
+    public void DomainAndApplicationProjectsTakeNoAspNetCoreFrameworkReference()
+    {
+        foreach (var project in new[] { $"{SolutionPrefix}.Domain", $"{SolutionPrefix}.Application" })
+        {
+            Assert.DoesNotContain(
+                ReadProject(project).Descendants(),
+                element => element.Name.LocalName == "FrameworkReference");
+        }
+    }
+
+    [Fact]
     public void DomainEntitiesDoNotExposePublicPropertySetters()
     {
         var entityTypes = DomainAssembly.GetTypes()
-            .Where(type => type != typeof(Entity<>) && type != typeof(AggregateRoot<>) && IsEntityType(type));
+            .Where(type => type != typeof(Entity) && type != typeof(AggregateRoot) && IsEntityType(type));
 
         var violations = new List<string>();
 
@@ -180,7 +229,7 @@ public sealed class LayeringTests
 
                 foreach (var referenced in signatureTypes.SelectMany(EnumerateReferencedTypes))
                 {
-                    if (referenced == typeof(Entity<>) || referenced == typeof(AggregateRoot<>))
+                    if (referenced == typeof(Entity) || referenced == typeof(AggregateRoot))
                     {
                         continue;
                     }
@@ -195,12 +244,12 @@ public sealed class LayeringTests
 
         Assert.True(
             offenders.Count == 0,
-            "Domain repositories must only reference AggregateRoot<> types, never child Entity<> types. " +
+            "Domain repositories must only reference AggregateRoot types, never child Entity types. " +
             $"Offenders: {string.Join(", ", offenders)}");
     }
 
     [Fact]
-    public void DomainRepositoriesDoNotExposeQueryExpressionsOrPagingTypes()
+    public void DomainRepositoriesDoNotExposeQueryExpressions()
     {
         var repositoryInterfaces = DomainAssembly.GetTypes()
             .Where(type => type.IsInterface && type.Name.EndsWith("Repository", StringComparison.Ordinal));
@@ -229,7 +278,7 @@ public sealed class LayeringTests
 
         Assert.True(
             offenders.Count == 0,
-            "Domain repositories must stay free of EF Core query expressions, IQueryable leaks, and paging types; " +
+            "Domain repositories must stay free of EF Core query expressions and IQueryable leaks; " +
             "use I*Queries in Application.Contracts for projected reads. " +
             $"Offenders: {string.Join(", ", offenders)}");
     }
@@ -299,37 +348,9 @@ public sealed class LayeringTests
         throw new InvalidOperationException("Could not locate the repository root (DddTemplate.slnx).");
     }
 
-    private static bool IsEntityType(Type type)
-    {
-        var current = type;
-        while (current is not null)
-        {
-            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(Entity<>))
-            {
-                return true;
-            }
+    private static bool IsEntityType(Type type) => typeof(Entity).IsAssignableFrom(type);
 
-            current = current.BaseType;
-        }
-
-        return false;
-    }
-
-    private static bool IsAggregateRootType(Type type)
-    {
-        var current = type;
-        while (current is not null)
-        {
-            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(AggregateRoot<>))
-            {
-                return true;
-            }
-
-            current = current.BaseType;
-        }
-
-        return false;
-    }
+    private static bool IsAggregateRootType(Type type) => typeof(AggregateRoot).IsAssignableFrom(type);
 
     private static IEnumerable<Type> EnumerateReferencedTypes(Type type)
     {
@@ -362,24 +383,12 @@ public sealed class LayeringTests
             .GetRequiredCustomModifiers()
             .Contains(typeof(IsExternalInit));
 
-    private static bool IsForbiddenRepositoryType(Type type)
-    {
-        if (type == typeof(IQueryable) ||
-            typeof(System.Linq.Expressions.Expression).IsAssignableFrom(type) ||
-            typeof(PagedRequest).IsAssignableFrom(type))
-        {
-            return true;
-        }
-
-        if (!type.IsGenericType)
-        {
-            return false;
-        }
-
-        var genericDefinition = type.GetGenericTypeDefinition();
-        return genericDefinition == typeof(IQueryable<>) ||
-               genericDefinition == typeof(PagedResult<>);
-    }
+    // Paging types live in Application.Contracts, which Domain cannot reference (DomainDependsOnlyOnDomainShared),
+    // so a repository signature cannot name them and this check needs no paging clause.
+    private static bool IsForbiddenRepositoryType(Type type) =>
+        type == typeof(IQueryable) ||
+        typeof(System.Linq.Expressions.Expression).IsAssignableFrom(type) ||
+        (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IQueryable<>));
 
     private static Type UnwrapProjectionReturnType(Type type)
     {

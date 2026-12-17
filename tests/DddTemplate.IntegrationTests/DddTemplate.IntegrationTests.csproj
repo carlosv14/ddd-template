@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
     <!--#if (IsPostgres)-->
     <PackageReference Include="Testcontainers.PostgreSql" />
     <!--#endif-->
@@ -20,6 +21,8 @@
     <ProjectReference Include="..\..\src\DddTemplate.Application.Contracts\DddTemplate.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\src\DddTemplate.Application\DddTemplate.Application.csproj" />
     <ProjectReference Include="..\..\src\DddTemplate.EntityFrameworkCore\DddTemplate.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.ServiceDefaults\DddTemplate.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\src\DddTemplate.AspNetCore\DddTemplate.AspNetCore.csproj" />
     <!--#if (IsApiProject)-->
     <ProjectReference Include="..\..\src\DddTemplate.Api\DddTemplate.Api.csproj" />
     <!--#endif-->

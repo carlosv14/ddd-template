@@ -1,8 +1,4 @@
-#if (IsBlazorHost)
-using DddTemplate.Web.Hosting;
-#else
-using DddTemplate.Api.Hosting;
-#endif
+using DddTemplate.AspNetCore.Hosting;
 using DddTemplate.IntegrationTests.Infrastructure.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;

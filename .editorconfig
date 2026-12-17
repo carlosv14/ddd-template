@@ -16,3 +16,6 @@ trim_trailing_whitespace = false
 
 [*.cs]
 csharp_style_namespace_declarations = file_scoped:warning
+
+[src/DddTemplate.EntityFrameworkCore/Migrations/*.cs]
+generated_code = true
